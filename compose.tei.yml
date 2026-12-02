@@ -1,0 +1,40 @@
+# TEI es el único servicio de este archivo: Elasticsearch se administra aparte.
+# GPU:  docker compose -f compose.tei.yml up -d tei
+# CPU:  docker compose -f compose.tei.yml --profile cpu up -d tei-cpu
+# Ambos servicios usan el mismo puerto y volumen; ejecuta solo uno a la vez.
+name: elastiflix-local
+
+x-tei-common: &tei-common
+  restart: unless-stopped
+  ports:
+    - "127.0.0.1:8085:80"
+  volumes:
+    - tei-models:/data
+  command:
+    - --model-id
+    - Qwen/Qwen3-Embedding-0.6B
+    - --max-client-batch-size
+    - "32"
+
+services:
+  tei:
+    <<: *tei-common
+    container_name: elastiflix-tei-qwen3
+    image: ghcr.io/huggingface/text-embeddings-inference:89-1.9
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # Variante sin GPU: la imagen cpu-1.9 no necesita reservas de dispositivos.
+  tei-cpu:
+    <<: *tei-common
+    container_name: elastiflix-tei-qwen3-cpu
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    profiles: [cpu]
+
+volumes:
+  tei-models:

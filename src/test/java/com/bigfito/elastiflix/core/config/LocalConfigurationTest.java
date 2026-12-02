@@ -1,0 +1,161 @@
+package com.bigfito.elastiflix.core.config;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Comprueba la carga de {@code .env.local} sin leer la configuración real de la máquina.
+ */
+class LocalConfigurationTest {
+
+    private static final String BASE_FILE = """
+            ELASTICSEARCH_URL=http://base.invalid
+            ELASTICSEARCH_API_KEY=base-test
+            ELASTIFLIX_EMBEDDING_PROVIDER=eis
+            SERVER_PORT=8080
+            test.config.source=base
+            """;
+
+    private static final String LOCAL_FILE = """
+            ELASTICSEARCH_URL=https://local.invalid
+            ELASTICSEARCH_API_KEY=local-test
+            ELASTIFLIX_EMBEDDING_PROVIDER=tei
+            SERVER_PORT=8090
+            test.config.source=local
+            """;
+
+    @TempDir
+    private Path tempDir;
+
+    @Test
+    @DisplayName("sin .env.local se conserva la carga y los valores de .env")
+    void shouldKeepEnvBehaviorWhenLocalFileIsMissing() throws IOException {
+        // given
+        write(".env", BASE_FILE);
+
+        // when
+        ResolvedConfig resolved = runIn(tempDir);
+
+        // then
+        assertThat(resolved).isEqualTo(new ResolvedConfig("base", "http://base.invalid", 8080, "eis"));
+    }
+
+    @Test
+    @DisplayName(".env.local se importa después de .env y sus valores tienen prioridad")
+    void shouldOverrideEnvWithLocalFile() throws IOException {
+        // given
+        write(".env", BASE_FILE);
+        write(".env.local", LOCAL_FILE);
+
+        // when
+        ResolvedConfig resolved = runIn(tempDir);
+
+        // then
+        assertThat(resolved).isEqualTo(new ResolvedConfig("local", "https://local.invalid", 8090, "tei"));
+    }
+
+    @Test
+    @DisplayName("los argumentos externos conservan prioridad sobre .env.local")
+    void shouldKeepCommandLineArgumentsAboveLocalFile() throws IOException {
+        // given
+        write(".env", BASE_FILE);
+        write(".env.local", LOCAL_FILE);
+
+        // when
+        ResolvedConfig resolved = runIn(tempDir, "--test.config.source=argument");
+
+        // then
+        assertThat(resolved.source()).isEqualTo("argument");
+    }
+
+    @Test
+    @DisplayName("la plantilla local contiene todos los valores públicos y deja las credenciales vacías")
+    void shouldProvideACompleteLocalExampleWithoutCredentials() throws IOException {
+        // given
+        Properties example = new Properties();
+        try (Reader reader = Files.newBufferedReader(Path.of(".env.local.example"), StandardCharsets.UTF_8)) {
+            example.load(reader);
+        }
+
+        // when
+        String provider = example.getProperty("ELASTIFLIX_EMBEDDING_PROVIDER");
+
+        // then
+        assertThat(provider).isEqualTo("tei");
+        assertThat(example.stringPropertyNames()).containsExactlyInAnyOrder(
+                "ELASTICSEARCH_URL", "ELASTICSEARCH_API_KEY", "ELASTICSEARCH_CA_CERT",
+                "ELASTIFLIX_EMBEDDING_PROVIDER", "ELASTIFLIX_EMBEDDING_MODEL_LABEL",
+                "ELASTIFLIX_TEI_URL", "SERVER_PORT");
+        assertThat(example.getProperty("ELASTICSEARCH_URL")).isEqualTo("https://localhost:9200");
+        assertThat(example.getProperty("ELASTICSEARCH_API_KEY")).isEmpty();
+        assertThat(example.getProperty("ELASTICSEARCH_CA_CERT")).isEmpty();
+        assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
+        assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
+        assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8090");
+    }
+
+    private void write(String name, String content) throws IOException {
+        Files.writeString(tempDir.resolve(name), content, StandardCharsets.UTF_8);
+    }
+
+    private static ResolvedConfig runIn(Path directory, String... arguments) {
+        SpringApplication application = new SpringApplication(EmptyConfiguration.class);
+        application.setResourceLoader(new LocalFileResourceLoader(directory));
+        application.setWebApplicationType(WebApplicationType.NONE);
+        application.setLogStartupInfo(false);
+        try (ConfigurableApplicationContext context = application.run(arguments)) {
+            return resolved(context.getEnvironment());
+        }
+    }
+
+    private static ResolvedConfig resolved(Environment environment) {
+        return new ResolvedConfig(
+                environment.getProperty("test.config.source"),
+                environment.getProperty("elastiflix.elasticsearch.url"),
+                environment.getProperty("server.port", Integer.class),
+                environment.getProperty("elastiflix.embedding.provider"));
+    }
+
+    private record ResolvedConfig(String source, String url, int port, String provider) {
+    }
+
+    /** Redirige únicamente los dos archivos importados; el resto del classpath sigue intacto. */
+    private static final class LocalFileResourceLoader extends DefaultResourceLoader {
+
+        private final Path directory;
+
+        private LocalFileResourceLoader(Path directory) {
+            this.directory = directory;
+        }
+
+        @Override
+        public Resource getResource(String location) {
+            if (location.equals("file:.env") || location.equals("file:.env.local")) {
+                return new FileSystemResource(directory.resolve(location.substring("file:".length())));
+            }
+            return super.getResource(location);
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class EmptyConfiguration {
+    }
+}

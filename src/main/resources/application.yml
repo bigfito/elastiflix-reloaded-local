@@ -1,7 +1,10 @@
-# Configuración de la demo. Los secretos llegan por .env (ver .env.example), nunca por este archivo.
+# Configuración de la demo. Los secretos llegan por .env o .env.local, nunca por este archivo.
+# La segunda importación tiene prioridad entre archivos; el entorno del proceso sigue por encima de ambas.
 spring:
   config:
-    import: optional:file:.env[.properties]
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:.env.local[.properties]
   elasticsearch:
     uris: ${elastiflix.elasticsearch.url}
     api-key: ${elastiflix.elasticsearch.api-key}
