@@ -216,7 +216,7 @@ class CatalogBootstrapTest {
 
     private static CatalogBootstrap bootstrap(FakeCatalog catalog) {
         ElastiflixProperties properties = new ElastiflixProperties(
-                null, new ElastiflixProperties.Index(ALIAS), null, null, null, null, null);
+                null, new ElastiflixProperties.Index(ALIAS), null, null, null, null);
         return new CatalogBootstrap(catalog, properties, new IndexNames(), CLOCK);
     }
 

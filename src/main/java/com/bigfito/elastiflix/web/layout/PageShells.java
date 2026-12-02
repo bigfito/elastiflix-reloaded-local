@@ -39,12 +39,12 @@ public final class PageShells {
     }
 
     /**
-     * Traduce el estado, los parámetros de la petición y el proveedor de embeddings al cromo de la página.
+     * Traduce el estado, los parámetros de la petición y el modelo de embeddings al cromo de la página.
      *
      * @param status    alias, conteo y si hubo conexión
      * @param request   petición HTTP actual (puede ser {@code null})
      * @param messages  catálogo de mensajes
-     * @param embedding proveedor y etiqueta visible del modelo de embeddings
+     * @param embedding etiqueta visible del modelo de embeddings
      * @return el cromo de la página con enlaces {@code ES} y {@code EN}
      */
     public static PageShell from(
@@ -61,8 +61,6 @@ public final class PageShells {
                 ? messages.getFor(locale, "layout.catalog.index.missing", status.name())
                 : CatalogTexts.indexLine(status.name(), status.documentCount(), locale, messages);
         String phrase = CatalogTexts.moviePhrase(status.documentCount(), locale, messages);
-        boolean defaultJina = resolved.isEis()
-                && ElastiflixProperties.Embedding.DEFAULT_MODEL_LABEL.equals(resolved.modelLabel());
         return new PageShell(
                 connection,
                 index,
@@ -74,8 +72,7 @@ public final class PageShells {
                 phrase,
                 CatalogTexts.movies(status.documentCount(), locale, messages),
                 resolved.modelLabel(),
-                resolved.isEis(),
-                defaultJina,
+                resolved.isDefaultModel(),
                 locale.getLanguage(),
                 LanguageSwitchLinks.hrefFor(request, "es"),
                 LanguageSwitchLinks.hrefFor(request, "en"));

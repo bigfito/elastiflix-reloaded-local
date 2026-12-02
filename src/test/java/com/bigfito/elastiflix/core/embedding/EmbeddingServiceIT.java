@@ -1,6 +1,5 @@
 package com.bigfito.elastiflix.core.embedding;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,21 +13,21 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * La combinación calibrada reproduce los vectores ya guardados en el catálogo.
+ * TEI devuelve vectores estables y reproduce los que la carga guardó en el catálogo.
  *
- * <p>Solo lee. No escribe índices ni registra vectores.</p>
+ * <p>Solo lee. No escribe índices ni registra vectores. Necesita TEI en marcha y un catálogo cargado con
+ * el mismo modelo.</p>
  */
 @SpringBootTest
 class EmbeddingServiceIT {
 
-    private static final Path QUERY = Path.of("elasticsearch", "fixtures", "query-vector-titanic.json");
+    private static final String QUERY = "un barco de lujo choca con un iceberg en su viaje inaugural";
+    private static final int DIMENSIONS = 1024;
     private static final List<String> IDS = List.of("597", "27205", "10681", "345887", "134");
     private static final double QUERY_COSINE = 0.999;
     private static final double DOCUMENT_COSINE = 0.999;
@@ -55,21 +54,18 @@ class EmbeddingServiceIT {
     }
 
     @Test
-    @DisplayName("la consulta del fixture queda a coseno 0.999 de vector_1024")
-    void shouldMatchTheQueryFixture() {
-        requireEis();
-        JsonNode root = JsonMapper.builder().build().readTree(QUERY.toFile());
+    @DisplayName("la misma consulta da dos veces un vector de 1024 a coseno 0.999")
+    void shouldReturnAStableQueryVector() {
+        float[] first = embeddings.embedQuery(QUERY);
+        float[] second = embeddings.embedQuery(QUERY);
 
-        float[] generated = embeddings.embedQuery(root.get("text").asString());
-
-        assertThat(CosineSimilarity.between(generated, floats(root.get("vector_1024"))))
-                .isGreaterThanOrEqualTo(QUERY_COSINE);
+        assertThat(first).hasSize(DIMENSIONS);
+        assertThat(CosineSimilarity.between(first, second)).isGreaterThanOrEqualTo(QUERY_COSINE);
     }
 
     @Test
     @DisplayName("las cinco sinopsis quedan cerca de plot_1024, plot_512 y plot_256")
     void shouldMatchStoredDocumentVectors() {
-        requireEis();
         Map<String, Movie> movies = moviesById();
         List<String> plots = new ArrayList<>();
         for (String id : IDS) {
@@ -82,12 +78,6 @@ class EmbeddingServiceIT {
         for (int index = 0; index < IDS.size(); index++) {
             assertClose(movies.get(IDS.get(index)), generated.get(index));
         }
-    }
-
-    private void requireEis() {
-        assumeTrue(properties.embedding().isEis(),
-                () -> "EmbeddingServiceIT comprueba los vectores calibrados con eis; proveedor activo: "
-                        + properties.embedding().provider());
     }
 
     private static void assertClose(Movie movie, float[] generated) {
@@ -110,13 +100,5 @@ class EmbeddingServiceIT {
         assumeTrue(byId.keySet().containsAll(IDS),
                 () -> "El catálogo ya no tiene las películas " + IDS + "; solo encontró " + byId.keySet());
         return byId;
-    }
-
-    private static float[] floats(JsonNode node) {
-        float[] values = new float[node.size()];
-        for (int index = 0; index < node.size(); index++) {
-            values[index] = node.get(index).floatValue();
-        }
-        return values;
     }
 }

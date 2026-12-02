@@ -158,11 +158,11 @@ class ImportJobTest {
     }
 
     @Test
-    @DisplayName("un fallo de inferencia no publica")
-    void shouldRollBackWhenInferenceFails() {
+    @DisplayName("un fallo de TEI no publica")
+    void shouldRollBackWhenEmbeddingFails() {
         readyToWrite();
         when(embeddings.embedDocuments(anyList()))
-                .thenThrow(new EmbeddingException(ErrorCode.INFERENCE_UNAVAILABLE));
+                .thenThrow(new EmbeddingException(ErrorCode.TEI_UNAVAILABLE));
 
         assertThatThrownBy(() -> runOne()).isInstanceOf(EmbeddingException.class);
         verify(catalog).deleteIndex(temp);

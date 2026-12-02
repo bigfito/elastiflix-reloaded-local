@@ -32,7 +32,7 @@ class JobRetentionTest {
 
     private final MovingClock clock = new MovingClock();
     private final JobStore store =
-            new JobStore(new ElastiflixProperties(null, null, null, null, null, null, null), clock);
+            new JobStore(new ElastiflixProperties(null, null, null, null, null, null), clock);
 
     @TempDir
     private Path folder;

@@ -67,18 +67,9 @@ public class IngestLimits {
     /**
      * Etiqueta visible del modelo de embeddings configurado.
      *
-     * @return por ejemplo {@code jina-embeddings-v5-omni-small} o {@code Qwen3-Embedding-0.6B}
+     * @return por ejemplo {@code Qwen3-Embedding-0.6B}
      */
     public String modelLabel() {
         return properties.embedding().modelLabel();
-    }
-
-    /**
-     * Indica si el proveedor de embeddings activo es Elastic Inference Service ({@code eis}).
-     *
-     * @return {@code true} cuando usa {@code eis}
-     */
-    public boolean isEisEmbedding() {
-        return properties.embedding().isEis();
     }
 }

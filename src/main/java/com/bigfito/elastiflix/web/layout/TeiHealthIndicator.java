@@ -3,7 +3,6 @@ package com.bigfito.elastiflix.web.layout;
 import com.bigfito.elastiflix.core.embedding.TeiEmbeddingService;
 import com.bigfito.elastiflix.core.embedding.TeiHealth;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
@@ -11,14 +10,9 @@ import org.springframework.stereotype.Component;
 /**
  * Salud del servidor de embeddings TEI para Actuator ({@code teiEmbedding}).
  *
- * <p>Solo se registra cuando {@code elastiflix.embedding.provider=tei}; en modo {@code eis} no existe ni
- * añade llamadas de red.</p>
+ * <p>Cada consulta a {@code /actuator/health} hace una llamada a {@code GET /health} de TEI.</p>
  */
 @Component("teiEmbeddingHealthIndicator")
-@ConditionalOnProperty(
-        prefix = "elastiflix.embedding",
-        name = "provider",
-        havingValue = "tei")
 public class TeiHealthIndicator implements HealthIndicator {
 
     private final TeiEmbeddingService tei;

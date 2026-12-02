@@ -43,7 +43,7 @@ import static org.mockito.Mockito.when;
  */
 class ImportRunnerTest {
 
-    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null, null);
+    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null);
     private final JobStore store = new JobStore(properties, Clock.systemUTC());
     private final ImportJob job = mock(ImportJob.class);
     private final AppendJob append = mock(AppendJob.class);
@@ -160,7 +160,7 @@ class ImportRunnerTest {
         vector[0] = 1f;
         when(embeddings.embedDocuments(anyList())).thenReturn(List.of(vector));
         ElastiflixProperties withAlias = new ElastiflixProperties(
-                null, new ElastiflixProperties.Index(alias), null, null, null, null, null);
+                null, new ElastiflixProperties.Index(alias), null, null, null, null);
         JobStore spied = spy(new JobStore(withAlias, Clock.systemUTC()));
         String jobId = importing(spied);
         doThrow(new ImportException(ErrorCode.UNKNOWN_JOB))

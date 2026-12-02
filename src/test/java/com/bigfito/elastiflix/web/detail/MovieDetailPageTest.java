@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MovieDetailPageTest {
 
     private final ElastiflixProperties properties = new ElastiflixProperties(
-            null, null, null, null, new ElastiflixProperties.Poster("https://image.tmdb.org/t/p/w342"), null, null);
+            null, null, null, new ElastiflixProperties.Poster("https://image.tmdb.org/t/p/w342"), null, null);
     private final PosterUrls posters = new PosterUrls(properties);
     private final MovieDetailPage page = new MovieDetailPage(posters, testMessages());
 

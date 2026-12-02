@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class ErrorContextTest {
 
-    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null, null);
+    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null);
 
     @TempDir
     private Path folder;

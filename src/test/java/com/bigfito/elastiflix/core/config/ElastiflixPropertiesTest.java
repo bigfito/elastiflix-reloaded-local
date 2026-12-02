@@ -38,16 +38,11 @@ class ElastiflixPropertiesTest {
         runner.run(context -> {
             ElastiflixProperties properties = context.getBean(ElastiflixProperties.class);
             assertThat(properties.index().alias()).isEqualTo("elastiflix-reloaded");
-            assertThat(properties.inference().id()).isEqualTo(".jina-embeddings-v5-omni-small");
             assertThat(properties.ingest().batchSize()).isEqualTo(100);
             assertThat(properties.poster().baseUrl()).isEqualTo("https://image.tmdb.org/t/p/w342");
             assertThat(properties.bootstrap().enabled()).isFalse();
-            assertThat(properties.embedding().provider()).isEqualTo("eis");
-            assertThat(properties.embedding().isEis()).isTrue();
-            assertThat(properties.embedding().isTei()).isFalse();
-            assertThat(properties.embedding().modelLabel()).isEqualTo("jina-embeddings-v5-omni-small");
-            assertThat(properties.embedding().documentInputType()).isEqualTo("ingest");
-            assertThat(properties.embedding().documentPrefix()).isEmpty();
+            assertThat(properties.embedding().modelLabel()).isEqualTo("Qwen3-Embedding-0.6B");
+            assertThat(properties.embedding().isDefaultModel()).isTrue();
             assertThat(properties.embedding().tei().url()).isEqualTo("http://127.0.0.1:8085");
             assertThat(properties.embedding().tei().queryInstruction())
                     .isEqualTo(ElastiflixProperties.Tei.DEFAULT_QUERY_INSTRUCTION);
@@ -81,19 +76,17 @@ class ElastiflixPropertiesTest {
     }
 
     @Test
-    @DisplayName("con solo document-prefix vacío, el input_type de documento sale del @DefaultValue")
-    void shouldTakeTheDocumentInputTypeFromTheDefaultValue() {
-        runner.withPropertyValues("elastiflix.embedding.document-prefix=").run(context -> {
+    @DisplayName("una etiqueta de modelo propia se recorta y deja de ser la predeterminada")
+    void shouldKeepACustomModelLabel() {
+        runner.withPropertyValues("elastiflix.embedding.model-label=  otro-modelo  ").run(context -> {
             ElastiflixProperties.Embedding embedding = context.getBean(ElastiflixProperties.class).embedding();
-            assertThat(embedding.documentInputType())
-                    .isEqualTo(ElastiflixProperties.Embedding.DEFAULT_DOCUMENT_INPUT_TYPE)
-                    .isEqualTo("ingest");
-            assertThat(embedding.documentPrefix()).isEmpty();
+            assertThat(embedding.modelLabel()).isEqualTo("otro-modelo");
+            assertThat(embedding.isDefaultModel()).isFalse();
         });
     }
 
     @Test
-    @DisplayName("@Validated tiene qué validar: alias e id de inferencia son @NotBlank, en cascada desde el record")
+    @DisplayName("@Validated tiene qué validar: el alias es @NotBlank, en cascada desde el record")
     void shouldDeclareTheConstraintsThatValidatedChecks() {
         // given
         try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
@@ -103,41 +96,22 @@ class ElastiflixPropertiesTest {
             BeanDescriptor root = validator.getConstraintsForClass(ElastiflixProperties.class);
             PropertyDescriptor alias = validator.getConstraintsForClass(ElastiflixProperties.Index.class)
                     .getConstraintsForProperty("alias");
-            PropertyDescriptor inferenceId = validator.getConstraintsForClass(ElastiflixProperties.Inference.class)
-                    .getConstraintsForProperty("id");
 
             // then
             assertThat(root.getConstraintsForProperty("index").isCascaded()).isTrue();
-            assertThat(root.getConstraintsForProperty("inference").isCascaded()).isTrue();
             assertThat(annotationsOf(alias)).contains(NotBlank.class);
-            assertThat(annotationsOf(inferenceId)).contains(NotBlank.class);
-            assertThat(validator.validate(new ElastiflixProperties(null, null, null, null, null, null, null)))
+            assertThat(validator.validate(new ElastiflixProperties(null, null, null, null, null, null)))
                     .isEmpty();
         }
     }
 
     @Test
-    @DisplayName("un alias o un id de inferencia en blanco no fallan: el constructor ya los rellenó")
-    void shouldFillTheBlankAliasAndInferenceIdBeforeValidating() {
-        runner.withPropertyValues("elastiflix.index.alias= ", "elastiflix.inference.id= ").run(context -> {
+    @DisplayName("un alias en blanco no falla: el constructor ya lo rellenó")
+    void shouldFillTheBlankAliasBeforeValidating() {
+        runner.withPropertyValues("elastiflix.index.alias= ").run(context -> {
             assertThat(context).hasNotFailed();
             ElastiflixProperties properties = context.getBean(ElastiflixProperties.class);
             assertThat(properties.index().alias()).isEqualTo("elastiflix-reloaded");
-            assertThat(properties.inference().id()).isEqualTo(".jina-embeddings-v5-omni-small");
-        });
-    }
-
-    @Test
-    @DisplayName("un proveedor desconocido falla el enlace con EFX-CFG-005")
-    void shouldRejectUnknownEmbeddingProvider() {
-        // when / then
-        runner.withPropertyValues("elastiflix.embedding.provider=ollama").run(context -> {
-            assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure())
-                    .rootCause()
-                    .isInstanceOf(ConfigurationException.class)
-                    .extracting(thrown -> ((ConfigurationException) thrown).errorCode())
-                    .isEqualTo(ErrorCode.INVALID_EMBEDDING_PROVIDER);
         });
     }
 

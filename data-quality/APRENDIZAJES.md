@@ -75,7 +75,7 @@ La atribución de cada sinopsis de Wikipedia (artículo, `revid` y fecha), que p
 | Los vectores `plot_256/512/1024` se generan desde `plot` al cargar, con el servicio de inferencia del proyecto | Cambiar `plot` cambia la búsqueda vectorial: hay que volver a medir (M1 a M4) |
 | La demo pública y el `.env` local apuntan al alias de producción `elastiflix-reloaded` | Toda instancia de prueba lleva `ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging` y `SERVER_PORT=8081` explícitos |
 | Una carga bulk de la app borra los índices `<alias>-<AAAAMMDD-HHMMSS>` que no son el vigente (`OrphanCleaner`) | Producción no se recarga por partes: se publica cambiando el alias, y la vuelta atrás depende de no hacer una carga bulk durante 7 días |
-| Un push a `main` dispara Cloud Build y despliega la demo | Se trabajó solo en local (P-04) y hubo un único push al final (D-12) |
+| Un push a `main` desplegaba la demo pública | Se trabajó solo en local (P-04) y hubo un único push al final (D-12) |
 | La app que corre la dueña del proyecto lee plantillas de `target/classes` del checkout principal | Los agentes trabajan en un worktree aparte (`E:\02 - programming\03 - elastiflix-reloaded-dq`). Nunca `./mvnw clean` ni borrar `target/` |
 | La ronda 3 había cambiado 1 641 sinopsis por el overview de TMDB, y `plot_1024` bajó de nDCG@10 0.817 a 0.742 | El overview es corto: volver a la trama real recupera precisión vectorial |
 

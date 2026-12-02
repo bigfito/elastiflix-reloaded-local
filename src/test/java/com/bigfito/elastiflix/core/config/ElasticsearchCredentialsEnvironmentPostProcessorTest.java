@@ -39,19 +39,6 @@ class ElasticsearchCredentialsEnvironmentPostProcessorTest {
         assertAnalysis(thrown, ErrorCode.MISSING_API_KEY, "Revisa ELASTICSEARCH_API_KEY");
     }
 
-    @Test
-    @DisplayName("con un proveedor de embeddings desconocido no arranca y reporta EFX-CFG-005")
-    void shouldReportInvalidProviderWhenProviderIsUnknown() throws Exception {
-        // when
-        Throwable thrown = startWith(
-                "--elastiflix.elasticsearch.url=http://127.0.0.1:9",
-                "--elastiflix.elasticsearch.api-key=test-key",
-                "--elastiflix.embedding.provider=desconocido");
-
-        // then
-        assertAnalysis(thrown, ErrorCode.INVALID_EMBEDDING_PROVIDER, "ELASTIFLIX_EMBEDDING_PROVIDER");
-    }
-
     private static Throwable startWith(String... args) {
         SpringApplication application = new SpringApplication(ElastiflixApplication.class);
         application.setWebApplicationType(WebApplicationType.NONE);

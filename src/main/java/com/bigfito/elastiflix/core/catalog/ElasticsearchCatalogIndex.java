@@ -40,8 +40,8 @@ public class ElasticsearchCatalogIndex implements CatalogIndex {
     private static final int NOT_FOUND = 404;
 
     /**
-     * Tope de {@code _aliases}, por debajo del socket-timeout de 30 s del cliente. Solo {@code timeout}:
-     * Serverless rechaza {@code master_timeout} («not permitted when running in serverless mode»).
+     * Tope de {@code _aliases}, por debajo del socket-timeout de 30 s del cliente. Solo se envía
+     * {@code timeout}: el {@code master_timeout} por defecto del clúster basta.
      */
     private static final String PUBLISH_LIMIT = "10s";
     private static final Logger LOG = LoggerFactory.getLogger(ElasticsearchCatalogIndex.class);

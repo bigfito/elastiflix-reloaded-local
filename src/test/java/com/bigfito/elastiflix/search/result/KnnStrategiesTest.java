@@ -62,7 +62,7 @@ class KnnStrategiesTest {
     private final EmbeddingService embeddings = mock(EmbeddingService.class);
     private final SearchTransport transport = mock(SearchTransport.class);
     private final CatalogIndex catalog = mock(CatalogIndex.class);
-    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null, null);
+    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null);
     private final VectorRequestBuilder vectors = new VectorRequestBuilder(new FilterQueryBuilder());
     private final SearchService service = new SearchService(List.of(
             new VectorSearchStrategy(embeddings, vectors, transport, properties),

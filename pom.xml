@@ -16,7 +16,7 @@
     <version>0.1.0-SNAPSHOT</version>
 
     <name>elastiflix-reloaded</name>
-    <description>Demo de búsqueda full-text, vectorial e híbrida sobre Elasticsearch Serverless.</description>
+    <description>Demo de búsqueda full-text, vectorial e híbrida sobre Elasticsearch local, con embeddings de TEI.</description>
 
     <properties>
         <java.version>25</java.version>

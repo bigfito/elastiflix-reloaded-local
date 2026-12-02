@@ -101,26 +101,13 @@
                 <tr><th th:text="#{about.common.field}"></th><th th:text="#{about.vector.precision.th.rank1}"></th><th th:text="#{about.vector.precision.th.top5}"></th><th th:text="#{about.vector.precision.th.top10}"></th><th>MRR@10</th><th>nDCG@10</th></tr>
               </thead>
               <tbody>
-                <tr><td>plot_256</td><td th:text="#{about.vector.precision.r256}"></td><td>32</td><td>34</td><td>0.671</td><td>0.622</td></tr>
-                <tr><td>plot_512</td><td th:text="#{about.vector.precision.r512}"></td><td>35</td><td>39</td><td>0.744</td><td>0.708</td></tr>
-                <tr><td>plot_1024</td><td th:text="#{about.vector.precision.r1024}"></td><td>37</td><td>39</td><td>0.784</td><td>0.745</td></tr>
+                <tr><td>plot_256</td><td th:text="#{about.vector.precision.r256}"></td><td>24</td><td>29</td><td>0.484</td><td>0.447</td></tr>
+                <tr><td>plot_512</td><td th:text="#{about.vector.precision.r512}"></td><td>28</td><td>30</td><td>0.571</td><td>0.524</td></tr>
+                <tr><td>plot_1024</td><td th:text="#{about.vector.precision.r1024}"></td><td>27</td><td>32</td><td>0.528</td><td>0.507</td></tr>
               </tbody>
             </table>
           </div>
           <p th:text="#{about.vector.precision.mrr}"></p>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th th:text="#{about.vector.precision.movie}"></th><th>plot_256</th><th>plot_512</th><th>plot_1024</th></tr></thead>
-              <tbody>
-                <tr><td>Titanic</td><td th:text="#{about.vector.rank.5}"></td><td th:text="#{about.vector.rank.4}"></td><td th:text="#{about.vector.rank.3}"></td></tr>
-                <tr><td>Spirited Away</td><td th:text="#{about.vector.rank.out}"></td><td th:text="#{about.vector.rank.6}"></td><td th:text="#{about.vector.rank.2}"></td></tr>
-                <tr><td>Life of Pi</td><td th:text="#{about.vector.rank.out}"></td><td th:text="#{about.vector.rank.10}"></td><td th:text="#{about.vector.rank.4}"></td></tr>
-                <tr><td>The Lion King</td><td th:text="#{about.vector.rank.2}"></td><td th:text="#{about.vector.rank.2}"></td><td th:text="#{about.vector.rank.1}"></td></tr>
-                <tr><td>Back to the Future</td><td th:text="#{about.vector.rank.out}"></td><td th:text="#{about.vector.rank.8}"></td><td th:text="#{about.vector.rank.5}"></td></tr>
-                <tr><td>The Matrix</td><td th:text="#{about.vector.rank.2}"></td><td th:text="#{about.vector.rank.1}"></td><td th:text="#{about.vector.rank.3}"></td></tr>
-              </tbody>
-            </table>
-          </div>
           <ul>
             <li th:text="#{about.vector.precision.b1}"></li>
             <li th:text="#{about.vector.precision.b2}"></li>
@@ -133,13 +120,14 @@
           <div><dt>k</dt><dd th:utext="#{about.vector.setting.k.dd}"></dd></div>
           <div><dt>num_candidates</dt><dd th:utext="#{about.vector.setting.cand.dd}"></dd></div>
         </dl>
-        <p th:utext="${shell.eisEmbedding} ? #{about.vector.implNote} : #{about.vector.implNote.tei}"></p>
+        <p th:utext="#{about.vector.implNote}"></p>
         <p class="docs"><span th:text="#{about.common.docs}"></span>
           <a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/knn-retriever">kNN retriever</a>
           <a href="https://www.elastic.co/docs/solutions/search/vector/knn/approximate-knn">Approximate kNN</a>
           <a href="https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/dense-vector">Dense vector</a>
-          <a th:if="${shell.defaultJinaModel}" href="https://huggingface.co/jinaai/jina-embeddings-v5-omni-small" th:text="${shell.modelLabel}">jina-embeddings-v5-omni-small</a>
-          <span th:unless="${shell.defaultJinaModel}" th:text="${shell.modelLabel}"></span>
+          <a th:if="${shell.defaultModel}" href="https://huggingface.co/Qwen/Qwen3-Embedding-0.6B" th:text="${shell.modelLabel}">Qwen3-Embedding-0.6B</a>
+          <span th:unless="${shell.defaultModel}" th:text="${shell.modelLabel}"></span>
+          <a href="https://huggingface.co/docs/text-embeddings-inference">Text Embeddings Inference</a>
         </p>
       </section>
 
@@ -220,7 +208,7 @@
         </dl>
         <h3 th:text="#{about.load.imp.title}"></h3>
         <dl>
-          <div><dt th:text="#{about.load.imp.vec.dt}"></dt><dd th:utext="${shell.eisEmbedding} ? #{about.load.imp.vec.dd(${#strings.escapeXml(shell.modelLabel)})} : #{about.load.imp.vec.dd.tei(${#strings.escapeXml(shell.modelLabel)})}"></dd></div>
+          <div><dt th:text="#{about.load.imp.vec.dt}"></dt><dd th:utext="#{about.load.imp.vec.dd(${#strings.escapeXml(shell.modelLabel)})}"></dd></div>
           <div><dt th:text="#{about.load.imp.append.dt}"></dt><dd th:utext="#{about.load.imp.append.dd(${batchSize})}"></dd></div>
           <div><dt th:text="#{about.load.imp.bulk.dt}"></dt><dd th:text="#{about.load.imp.bulk.dd(${batchSize})}"></dd></div>
           <div><dt th:text="#{about.load.imp.pub.dt}"></dt><dd th:utext="#{about.load.imp.pub.dd(${shell.alias})}"></dd></div>

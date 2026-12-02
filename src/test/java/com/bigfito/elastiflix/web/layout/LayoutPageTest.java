@@ -45,7 +45,7 @@ class LayoutPageTest {
 
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Conectado · Elasticsearch Serverless")))
+                .andExpect(content().string(containsString("Conectado · Elasticsearch")))
                 .andExpect(content().string(containsString("Índice: elastiflix-reloaded · 4 322 películas")))
                 .andExpect(content().string(containsString(CatalogTexts.TMDB)))
                 .andExpect(content().string(containsString(

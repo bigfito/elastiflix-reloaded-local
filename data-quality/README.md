@@ -2,6 +2,10 @@
 
 Calidad del catálogo `elastiflix-reloaded`: el análisis del índice vivo, sus hallazgos y la ronda 4 que los corrigió.
 
+> [!NOTE]
+> Esta ronda se hizo sobre la versión anterior de la demo (Elasticsearch Serverless y el modelo jina-embeddings-v5-omni-small).
+> Sus comandos, alias, índices y la palabra «producción» se refieren a ese entorno, no al Elasticsearch local con TEI de hoy.
+
 ## Estado: ronda 4 cerrada
 
 La ronda 4 se hizo del 12 al 13 de noviembre de 2026 y ya está en producción:

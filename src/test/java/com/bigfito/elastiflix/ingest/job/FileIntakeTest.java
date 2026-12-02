@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
  */
 class FileIntakeTest {
 
-    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null, null);
+    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null);
     private final JobStore store = new JobStore(properties, Clock.systemUTC());
     private final CatalogIndex catalog = mock(CatalogIndex.class);
     private final FileIntake intake = new FileIntake(

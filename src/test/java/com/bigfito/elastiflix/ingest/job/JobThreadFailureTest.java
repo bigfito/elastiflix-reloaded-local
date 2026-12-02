@@ -32,7 +32,7 @@ import static org.mockito.Mockito.mock;
 class JobThreadFailureTest {
 
     private static final ElastiflixProperties NO_SETTINGS =
-            new ElastiflixProperties(null, null, null, null, null, null, null);
+            new ElastiflixProperties(null, null, null, null, null, null);
 
     @TempDir
     private Path folder;

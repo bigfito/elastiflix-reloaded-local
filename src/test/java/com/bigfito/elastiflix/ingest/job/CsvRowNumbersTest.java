@@ -27,7 +27,7 @@ import static org.mockito.Mockito.mock;
  */
 class CsvRowNumbersTest {
 
-    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null, null);
+    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null);
     private final JobStore store = new JobStore(properties, Clock.systemUTC());
     private final FileIntake intake = new FileIntake(
             new FileGate(new MovieReaderFactory(new IndexMapping())),

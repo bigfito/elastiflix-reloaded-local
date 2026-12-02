@@ -26,7 +26,7 @@ public final class PlotVectorizer {
     private final EmbeddingService embeddings;
 
     /**
-     * Crea el vectorizador con el servicio de inferencia.
+     * Crea el vectorizador con el servicio de embeddings.
      *
      * @param embeddings servicio que vectoriza sinopsis, no consultas
      */

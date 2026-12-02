@@ -10,7 +10,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.bigfito.elastiflix.core.config.ElastiflixProperties;
-import com.bigfito.elastiflix.core.embedding.InferenceEmbeddingService;
 import com.bigfito.elastiflix.core.embedding.TeiEmbeddingService;
 import com.sun.net.httpserver.HttpServer;
 
@@ -131,19 +130,17 @@ class TeiHealthIndicatorTest {
     }
 
     @Test
-    @DisplayName("en modo eis no se registra TeiHealthIndicator ni se invoca Elasticsearch")
-    void shouldRegisterIndicatorOnlyWhenProviderIsTei() {
+    @DisplayName("sin configuración extra se registra TeiHealthIndicator y no se invoca Elasticsearch")
+    void shouldRegisterIndicatorByDefault() {
         // given
         ApplicationContextRunner runner = new ApplicationContextRunner()
                 .withUserConfiguration(HealthConfig.class);
 
         // when / then
         runner.run(context -> {
-            assertThat(context).doesNotHaveBean(TeiHealthIndicator.class);
+            assertThat(context).hasSingleBean(TeiHealthIndicator.class);
             verifyNoInteractions(context.getBean(ElasticsearchClient.class));
         });
-        runner.withPropertyValues("elastiflix.embedding.provider=tei").run(context ->
-                assertThat(context).hasSingleBean(TeiHealthIndicator.class));
     }
 
     private static TeiEmbeddingService teiService(String baseUrl, Duration responseTimeout) {
@@ -153,12 +150,8 @@ class TeiHealthIndicatorTest {
                 null,
                 null,
                 null,
-                null,
                 new ElastiflixProperties.Embedding(
-                        "tei",
                         "Qwen3-Embedding-0.6B",
-                        null,
-                        null,
                         new ElastiflixProperties.Tei(baseUrl, null, Duration.ofSeconds(1), responseTimeout)));
         return new TeiEmbeddingService(properties);
     }
@@ -173,7 +166,7 @@ class TeiHealthIndicatorTest {
 
     @Configuration
     @EnableConfigurationProperties(ElastiflixProperties.class)
-    @Import({InferenceEmbeddingService.class, TeiEmbeddingService.class, TeiHealthIndicator.class})
+    @Import({TeiEmbeddingService.class, TeiHealthIndicator.class})
     static class HealthConfig {
 
         @Bean

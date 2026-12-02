@@ -9,11 +9,11 @@ flowchart LR
       ctrl["Controladores MVC<br/>y ControllerAdvice"]
       detail["MovieDetailController<br/>GET /pelicula/{id}"]
       ingtr["IngestTranslator<br/>textos de la carga por clave"]
-      health["Actuator /health<br/>indicador del catálogo"]
+      health["Actuator /health<br/>indicadores del catálogo y de TEI"]
     end
     subgraph search["search · com.bigfito.elastiflix.search"]
       facade_s["SearchService"]
-      strat["Estrategias<br/>Full-text BM25 · Vectorial k-NN · Híbrida RRF"]
+      strat["Estrategias<br/>Full-text BM25 · Vectorial k-NN<br/>Híbrida: _msearch léxica + knn, fusión RRF en Java"]
       facets["Filtros, facetas<br/>y paginación"]
     end
     subgraph ingest["ingest · com.bigfito.elastiflix.ingest"]
@@ -21,21 +21,24 @@ flowchart LR
       readers["Validación de archivo<br/>lectores JSON / CSV"]
       validator["Validación contra el mapping<br/>tipos de los 34 campos · ceros a null · repetidos fuera<br/>textos normalizados: extremos, espacios repetidos, U+00A0, NFC · aviso EFX-ING-029<br/>plot marcador, de menos de 40 o que abre con una negativa: rechazo<br/>restos de modelo, ensayo de temas o plot repetido: aviso"]
       phrase["IngestPhrase<br/>frases fijas de la carga"]
-      job["Trabajo de importación en segundo plano<br/>append: lotes de 100 por el alias, lo escrito se queda<br/>bulk: borra huérfanos · índice temporal solo con el archivo · swap de alias · vuelta atrás<br/>vectores siempre por inferencia"]
+      job["Trabajo de importación en segundo plano<br/>append: lotes de 100 por el alias, lo escrito se queda<br/>bulk: borra huérfanos · índice temporal solo con el archivo · swap de alias · vuelta atrás<br/>vectores siempre con TEI"]
     end
     subgraph core["core · com.bigfito.elastiflix.core"]
       client["Cliente Java de Elasticsearch 9.x<br/>Jackson3JsonpMapper"]
       catalog["CatalogIndex<br/>alias, índices, reindex, conteo<br/>findById sin vectores"]
-      emb["EmbeddingService<br/>consulta Query: · documentos ingest sin prefijo<br/>recorte 512 y 256"]
+      emb["EmbeddingService · TeiEmbeddingService<br/>consulta con Instruct … Query: · sinopsis sin prefijo<br/>lotes de 32 · recorte 512 y 256 renormalizado"]
       mapping["IndexMapping<br/>elastiflix-reloaded-mapping.json<br/>dynamic: strict · plot y overview con analizador english"]
     end
   end
 
-  subgraph es["Elasticsearch Serverless"]
+  subgraph es["Elasticsearch local 9.x · TLS con CA propia · API key"]
     alias[("Alias elastiflix-reloaded")]
-    idx[("Índice vigente<br/>alias-AAAAMMDD-HHMMSS<br/>hoy, el de staging publicado por cambio de alias")]
+    idx[("Índice vigente<br/>alias-AAAAMMDD-HHMMSS")]
     tmp[("Índice temporal<br/>durante una carga")]
-    inf["Endpoint de inferencia<br/>.jina-embeddings-v5-omni-small"]
+  end
+
+  subgraph teibox["Docker · compose.tei.yml"]
+    tei["TEI en 127.0.0.1:8085<br/>Qwen/Qwen3-Embedding-0.6B · 1024 dimensiones"]
   end
 
   locale -.->|"idioma de cada página"| pages
@@ -45,8 +48,8 @@ flowchart LR
   ctrl -->|"2"| facade_s
   facade_s --> strat
   strat -->|"3 vector de la consulta"| emb
-  emb -->|"4 _inference"| inf
-  strat -->|"5 _search / _msearch"| client
+  emb -->|"4 POST /embed"| tei
+  strat -->|"5 _search · híbrida: _msearch y RRF en Java"| client
   client --> alias
   alias --> idx
   idx -.->|"6 resultados"| facets
@@ -69,6 +72,7 @@ flowchart LR
   job -->|"F bulk: swap atómico y borrado del anterior"| catalog
   catalog --> alias
   health -.-> catalog
+  health -.->|"GET /health"| tei
   facade_i -->|"G registro individual directo"| catalog
   ctrl -.->|"estado del trabajo e informe CSV"| ingtr
   ingtr -.->|"reconoce cada frase por su clave"| phrase

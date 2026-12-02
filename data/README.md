@@ -30,7 +30,7 @@ Para tener el **catálogo completo de 6 899 películas**, carga `_01` en **bulk*
 ## Formato
 
 - **Sin vectores:** `plot_256`, `plot_512` y `plot_1024` no vienen en los archivos. La carga siempre los genera a
-  partir de `plot` con el servicio de inferencia de Elasticsearch.
+  partir de `plot` con Qwen3-Embedding-0.6B, servido por TEI.
 - **`.json`:** el mismo formato que `elasticsearch/fixtures/movies-sample.json`: un objeto con `documents` (las
   películas), `document_count` (cuántas trae esa parte), `mapping` y notas. El `mapping` del sobre es el de
   [`elasticsearch/elastiflix-reloaded-mapping.json`](../elasticsearch/elastiflix-reloaded-mapping.json), con
@@ -73,18 +73,12 @@ confirmaron contra TMDB (WP-08); TMDB tiene más palabras con dos ids, y se deja
 | thriller | `9950` (26) y `316362` (2) | [`316362`](https://www.themoviedb.org/keyword/316362); `9950` ya no tiene página |
 | comedy | `289153` (1) y `322268` (3) | [`322268`](https://www.themoviedb.org/keyword/322268); `289153` ya no tiene página |
 
-## Índice vigente en producción
+## Catálogo en el clúster local
 
-Desde el 2026-11-13, el alias `elastiflix-reloaded` apunta a `elastiflix-dq-staging-20261113-220031`, el índice de
-staging donde se midió este catálogo (`publicar.py`, H-3). Ese nombre no sigue el patrón `elastiflix-reloaded-<fecha>`,
-así que la limpieza de huérfanos nunca lo toca. La siguiente carga bulk en producción sí lo borra: al publicar, la
-aplicación quita el índice anterior (`remove_index`) en la misma llamada a `_aliases`, se llame como se llame. Solo
-hay que borrarlo a mano si deja de estar en uso por un cambio de alias con `publicar.py`. La limpieza de huérfanos
-nunca borra un índice que tenga otro alias.
-
-Los dos índices anteriores, `elastiflix-dq-staging-20261113-195801` y `elastiflix-reloaded-20261112-144129`, se
-conservan para volver atrás hasta el 2026-11-20. Hasta esa fecha no hagas una carga bulk en producción ni en staging:
-la limpieza de huérfanos borraría el índice anterior de ese alias y, con él, la vuelta atrás.
+El catálogo se carga en tu Elasticsearch local con la propia aplicación: `_01` en bulk y `_02` a `_07` en append. La
+primera carga bulk crea el alias `elastiflix-reloaded` y un índice `elastiflix-reloaded-<AAAAMMDD-HHMMSS>`; cada
+carga bulk posterior publica un índice nuevo y borra el anterior en la misma llamada a `_aliases`. Los vectores se
+generan durante la carga, así que TEI tiene que estar en marcha.
 
 ## Créditos y aviso de uso
 
@@ -115,7 +109,7 @@ you prefer.
 ### Format
 
 - **No vectors:** `plot_256`, `plot_512`, and `plot_1024` are not in the files. The import always generates them from
-  `plot` with the Elasticsearch inference service.
+  `plot` with Qwen3-Embedding-0.6B, served by TEI.
 - **`.json`:** the same format as `elasticsearch/fixtures/movies-sample.json`: an object with `documents` (the movies),
   `document_count` (how many the part holds), `mapping`, and notes. The envelope `mapping` is
   [`elasticsearch/elastiflix-reloaded-mapping.json`](../elasticsearch/elastiflix-reloaded-mapping.json), with
@@ -158,18 +152,12 @@ TMDB (WP-08); TMDB has more words with two ids, and they were left as they come.
 | thriller | `9950` (26) and `316362` (2) | [`316362`](https://www.themoviedb.org/keyword/316362); `9950` no longer has a page |
 | comedy | `289153` (1) and `322268` (3) | [`322268`](https://www.themoviedb.org/keyword/322268); `289153` no longer has a page |
 
-### Live production index
+### Catalog in the local cluster
 
-Since 2026-11-13, the `elastiflix-reloaded` alias points to `elastiflix-dq-staging-20261113-220031`, the staging index
-where this catalog was measured (`publicar.py`, H-3). That name does not follow the `elastiflix-reloaded-<date>`
-pattern, so the orphan cleanup never touches it. The next bulk load in production does delete it: on publishing, the
-app removes the previous index (`remove_index`) in the same `_aliases` call, whatever its name. It only has to be
-deleted by hand if it stops being used through an alias change with `publicar.py`. The orphan cleanup never deletes
-an index that has another alias.
-
-The two previous indices, `elastiflix-dq-staging-20261113-195801` and `elastiflix-reloaded-20261112-144129`, are kept
-for rollback until 2026-11-20. Until that date, do not run a bulk load in production or in staging: the orphan cleanup
-would delete that alias's previous index and the rollback with it.
+The catalog is loaded into your local Elasticsearch with the app itself: `_01` in bulk and `_02` to `_07` in append.
+The first bulk load creates the `elastiflix-reloaded` alias and an `elastiflix-reloaded-<YYYYMMDD-HHMMSS>` index; each
+later bulk load publishes a new index and deletes the previous one in the same `_aliases` call. The vectors are
+generated during the load, so TEI must be running.
 
 ### Credits and terms of use
 

@@ -58,8 +58,7 @@ public interface CatalogIndex {
      * Publica el alias en una sola llamada: lo agrega al índice nuevo y borra el anterior. Sin índice anterior (el
      * catálogo todavía no existe), solo lo agrega.
      *
-     * <p>Pide {@code timeout} de 10 s, por debajo del socket-timeout del cliente ({@code master_timeout} no existe
-     * en Serverless).
+     * <p>Pide {@code timeout} de 10 s, por debajo del socket-timeout del cliente; no envía {@code master_timeout}.
      * Si falla, la causa dice si fue un rechazo 4xx o un corte que pudo dejar la operación aplicada.</p>
      *
      * @param alias         alias del catálogo

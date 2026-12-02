@@ -193,7 +193,7 @@ class CatalogIndexIT {
         // when
         Optional<Movie> found = catalog.findById(indexA, expected.id());
 
-        // then: no se afirma que plot_* venga nulo, porque Serverless ya excluye los dense_vector
+        // then: no se afirma que plot_* venga nulo, porque las búsquedas ya excluyen los dense_vector
         // de _source y esa aserción no podría fallar. Que la petición pida excluirlos lo comprueba
         // ElasticsearchCatalogIndexTest con sourceExcludes.
         assertThat(found).isPresent();

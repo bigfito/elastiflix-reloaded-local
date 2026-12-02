@@ -49,7 +49,7 @@ class SearchServiceTest {
     private final FakeStrategy vector = new FakeStrategy(SearchMode.VECTOR);
     private final FakeStrategy hybrid = new FakeStrategy(SearchMode.HYBRID);
     private final CatalogIndex catalog = mock(CatalogIndex.class);
-    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null, null);
+    private final ElastiflixProperties properties = new ElastiflixProperties(null, null, null, null, null, null);
     private final SearchService service = new SearchService(
             List.of(fullText, vector, hybrid), new FacetCalculator(), new Paginator(), catalog, properties);
 

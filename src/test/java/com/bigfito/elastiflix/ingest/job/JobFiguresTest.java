@@ -160,7 +160,7 @@ class JobFiguresTest {
     }
 
     private JobStore store(int batchSize) {
-        return new JobStore(new ElastiflixProperties(null, null, null,
+        return new JobStore(new ElastiflixProperties(null, null,
                 new ElastiflixProperties.Ingest(batchSize), null, null, null),
                 Clock.systemUTC());
     }

@@ -51,7 +51,7 @@ public final class CatalogTexts {
         if (missing(errorCode)) {
             return messages.getFor(locale, "layout.catalog.missing");
         }
-        String cause = errorCode == null || errorCode.isBlank() ? "Elasticsearch Serverless" : errorCode;
+        String cause = errorCode == null || errorCode.isBlank() ? "Elasticsearch" : errorCode;
         return messages.getFor(locale, "layout.catalog.disconnected", cause);
     }
 

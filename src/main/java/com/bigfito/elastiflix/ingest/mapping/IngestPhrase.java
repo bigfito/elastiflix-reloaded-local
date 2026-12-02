@@ -58,8 +58,8 @@ public enum IngestPhrase {
     HEADER_WITH_REQUIRED("la primera fila incluye id, title y plot"),
     /** Un campo o una columna que el mapping no tiene. */
     NOT_IN_MAPPING("Ese campo no existe en el mapping del índice"),
-    /** Los vectores del archivo se generan con inferencia. */
-    WILL_BE_GENERATED("se generarán con el servicio de inferencia"),
+    /** Los vectores del archivo se generan con TEI. */
+    WILL_BE_GENERATED("se generarán con Text Embeddings Inference"),
     /** Cuántas celdas esperaba la fila. */
     CELLS("{0} celdas"),
     /** Advertencia: un valor vacío de una lista no se guarda. */

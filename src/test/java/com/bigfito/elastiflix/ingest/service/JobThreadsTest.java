@@ -71,7 +71,7 @@ class JobThreadsTest {
         FileIntake intake = mock(FileIntake.class);
         doThrow(new IllegalStateException("lectura")).when(intake).validate("job-7");
         IngestService service = new IngestService(store, intake, mock(ImportRunner.class),
-                mock(IndividualRecord.class), new ElastiflixProperties(null, null, null, null, null, null, null));
+                mock(IndividualRecord.class), new ElastiflixProperties(null, null, null, null, null, null));
 
         // when
         service.acceptFile("a.json", Path.of("a.json"), CsvSettings.withHeader(), ImportMode.APPEND);

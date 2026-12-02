@@ -74,7 +74,7 @@ class CatalogStatusServiceTest {
 
     private static CatalogStatusService service(CatalogName described, long documents, boolean fail) {
         ElastiflixProperties properties = new ElastiflixProperties(
-                null, new ElastiflixProperties.Index(ALIAS), null, null, null, null, null);
+                null, new ElastiflixProperties.Index(ALIAS), null, null, null, null);
         return new CatalogStatusService(new FakeCatalog(described, documents, fail), properties);
     }
 

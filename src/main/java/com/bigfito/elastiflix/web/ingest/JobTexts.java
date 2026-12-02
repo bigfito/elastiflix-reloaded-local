@@ -148,9 +148,7 @@ public record JobTexts(
         }
 
         private String importPlanText(IngestLimits limits, String alias) {
-            String vectorOrigin = limits.isEisEmbedding()
-                    ? msg("ingest.job.import.vectors.eis")
-                    : msg("ingest.job.import.vectors.tei", limits.modelLabel());
+            String vectorOrigin = msg("ingest.job.import.vectors", limits.modelLabel());
             return msg(append() ? "ingest.job.import.plan.append" : "ingest.job.import.plan",
                     counted(job.fileCount(), MOVIES),
                     counted(job.batches(), "ingest.job.count.batch"),

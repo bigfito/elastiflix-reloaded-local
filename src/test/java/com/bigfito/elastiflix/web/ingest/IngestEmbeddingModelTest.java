@@ -29,12 +29,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Comprueba que «Cargar datos» y los textos de trabajo usen el proveedor y la etiqueta configurados en modo TEI.
+ * Comprueba que «Cargar datos» y los textos de trabajo nombren TEI y la etiqueta del modelo.
  */
 @WebMvcTest(controllers = {IngestController.class, IngestJobController.class}, properties = {
         "elastiflix.elasticsearch.url=http://localhost:9200",
         "elastiflix.elasticsearch.api-key=test",
-        "elastiflix.embedding.provider=tei",
         "elastiflix.embedding.model-label=Qwen3-Embedding-0.6B"})
 @EnableConfigurationProperties(ElastiflixProperties.class)
 @Import({LayoutAdvice.class, LocaleConfig.class, MovieForms.class, UploadCheck.class, IngestLimits.class,

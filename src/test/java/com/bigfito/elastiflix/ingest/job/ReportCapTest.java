@@ -31,7 +31,7 @@ class ReportCapTest {
     private static final int EXTRA = 5;
 
     private final JobStore store =
-            new JobStore(new ElastiflixProperties(null, null, null, null, null, null, null), Clock.systemUTC());
+            new JobStore(new ElastiflixProperties(null, null, null, null, null, null), Clock.systemUTC());
 
     @TempDir
     private Path folder;

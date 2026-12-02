@@ -16,21 +16,16 @@ import com.bigfito.elastiflix.core.error.ErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
  * Pide vectores de 1024 dimensiones a un servidor Text Embeddings Inference ({@code POST /embed}).
  *
- * <p>Se activa únicamente cuando {@code elastiflix.embedding.provider=tei}. Las consultas usan el formato
+ * <p>Es el único proveedor de embeddings de la demo. Las consultas usan el formato
  * {@code Instruct: <instrucción>\nQuery:<texto>} sin espacio tras {@code Query:}; las sinopsis se envían
  * crudas en lotes de como máximo 32 textos.</p>
  */
 @Component
-@ConditionalOnProperty(
-        prefix = "elastiflix.embedding",
-        name = "provider",
-        havingValue = "tei")
 public class TeiEmbeddingService implements EmbeddingService, DisposableBean {
 
     /** Máximo de textos por llamada a {@code /embed} ({@code --max-client-batch-size} por defecto en TEI). */

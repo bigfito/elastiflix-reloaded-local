@@ -28,7 +28,7 @@ public class VectorSearchStrategy implements SearchStrategy {
     /**
      * Crea la estrategia vectorial.
      *
-     * @param embeddings servicio de inferencia de la consulta
+     * @param embeddings servicio de embeddings de la consulta
      * @param requests   petición k-NN
      * @param transport  quien llama a Elasticsearch
      * @param properties alias configurado; esta estrategia solo lo lee

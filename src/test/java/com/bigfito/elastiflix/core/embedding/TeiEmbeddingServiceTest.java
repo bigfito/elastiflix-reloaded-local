@@ -339,12 +339,8 @@ class TeiEmbeddingServiceTest {
                 null,
                 null,
                 null,
-                null,
                 new ElastiflixProperties.Embedding(
-                        "tei",
                         "Qwen3-Embedding-0.6B",
-                        null,
-                        null,
                         new ElastiflixProperties.Tei(url, instruction, connectTimeout, responseTimeout)));
         return new TeiEmbeddingService(properties);
     }

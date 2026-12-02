@@ -78,7 +78,7 @@ class LocaleSwitchTest {
         mvc.perform(get("/").header("Accept-Language", "en-US,en;q=0.9"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(SPANISH_PAGE)))
-                .andExpect(content().string(containsString("Conectado · Elasticsearch Serverless")))
+                .andExpect(content().string(containsString("Conectado · Elasticsearch")))
                 .andExpect(content().string(containsString("Índice: elastiflix-reloaded · 6 899 películas")))
                 .andExpect(content().string(containsString(
                         "href=\"/?lang=es\" lang=\"es\" hreflang=\"es\" title=\"Español\"")))
@@ -92,7 +92,7 @@ class LocaleSwitchTest {
                 .andExpect(status().isOk())
                 .andExpect(cookie().value(COOKIE, "en"))
                 .andExpect(content().string(containsString(ENGLISH_PAGE)))
-                .andExpect(content().string(containsString("Connected · Elasticsearch Serverless")))
+                .andExpect(content().string(containsString("Connected · Elasticsearch")))
                 .andExpect(content().string(containsString("Index: elastiflix-reloaded · 6,899 movies")))
                 .andExpect(content().string(containsString("<nav class=\"lang-switch\" aria-label=\"Language\">")));
     }
@@ -106,7 +106,7 @@ class LocaleSwitchTest {
                 .andExpect(status().isOk())
                 .andExpect(cookie().doesNotExist(COOKIE))
                 .andExpect(content().string(containsString(ENGLISH_PAGE)))
-                .andExpect(content().string(containsString("Connected · Elasticsearch Serverless")));
+                .andExpect(content().string(containsString("Connected · Elasticsearch")));
     }
 
     @Test
@@ -134,7 +134,7 @@ class LocaleSwitchTest {
         mvc.perform(get("/").cookie(new Cookie(COOKIE, "e$")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(SPANISH_PAGE)))
-                .andExpect(content().string(containsString("Conectado · Elasticsearch Serverless")));
+                .andExpect(content().string(containsString("Conectado · Elasticsearch")));
     }
 
     @Test

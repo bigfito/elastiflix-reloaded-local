@@ -16,13 +16,11 @@ import org.springframework.validation.annotation.Validated;
 /**
  * Configuración de la demo bajo el prefijo {@code elastiflix}.
  *
- * <p>Los grupos que no vienen en el entorno usan el mismo valor por defecto que {@code application.yml}.
- * Los de calibración de documentos en EIS no están en el YAML: {@link DefaultValue} crea el grupo con los
- * valores calibrados.</p>
+ * <p>Los grupos que no vienen en el entorno usan el mismo valor por defecto que {@code application.yml}.</p>
  *
- * <p>{@link Validated} comprueba al enlazar que {@code index.alias} e {@code inference.id} no queden en
- * blanco. Su constructor compacto ya los rellena con el valor de la demo, así que la restricción deja escrito
- * ese invariante y lo vigila si el relleno cambia. La URL no lleva {@code @NotBlank}: la rechaza vacía
+ * <p>{@link Validated} comprueba al enlazar que {@code index.alias} no quede en blanco. Su constructor
+ * compacto ya lo rellena con el valor de la demo, así que la restricción deja escrito ese invariante y lo
+ * vigila si el relleno cambia. La URL no lleva {@code @NotBlank}: la rechaza vacía
  * {@code ElasticsearchCredentialsEnvironmentPostProcessor} con {@code EFX-CFG-001} antes de enlazar, y los
  * contextos de prueba que enlazan estas propiedades sin URL (el relleno de {@code null}) tienen que seguir
  * arrancando.</p>
@@ -33,18 +31,16 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param elasticsearch URL, API key y ruta opcional de la CA
  * @param index         nombre del alias del catálogo
- * @param inference     id del endpoint de embeddings de Elasticsearch
  * @param ingest        lote de escritura de la carga
  * @param poster        prefijo del CDN de pósters
  * @param bootstrap     si la migración a alias debe ejecutarse
- * @param embedding     proveedor, etiqueta visible y parámetros de vectorización
+ * @param embedding     etiqueta visible del modelo y cliente de TEI
  */
 @ConfigurationProperties(prefix = "elastiflix")
 @Validated
 public record ElastiflixProperties(
         Elasticsearch elasticsearch,
         @Valid Index index,
-        @Valid Inference inference,
         Ingest ingest,
         Poster poster,
         Bootstrap bootstrap,
@@ -56,7 +52,6 @@ public record ElastiflixProperties(
     public ElastiflixProperties {
         elasticsearch = elasticsearch == null ? new Elasticsearch("", "", "") : elasticsearch;
         index = index == null ? Index.fallback() : index;
-        inference = inference == null ? Inference.fallback() : inference;
         ingest = ingest == null ? Ingest.fallback() : ingest;
         poster = poster == null ? Poster.fallback() : poster;
         bootstrap = bootstrap == null ? Bootstrap.fallback() : bootstrap;
@@ -124,34 +119,6 @@ public record ElastiflixProperties(
          */
         public static Index fallback() {
             return new Index(DEFAULT_ALIAS);
-        }
-    }
-
-    /**
-     * Endpoint de inferencia de Elasticsearch.
-     *
-     * @param id id del modelo, por ejemplo {@code .jina-embeddings-v5-omni-small}
-     */
-    public record Inference(@NotBlank String id) {
-
-        private static final String DEFAULT_ID = ".jina-embeddings-v5-omni-small";
-
-        /**
-         * Usa el modelo de la demo cuando la propiedad no viene.
-         */
-        public Inference {
-            if (id == null || id.isBlank()) {
-                id = DEFAULT_ID;
-            }
-        }
-
-        /**
-         * Id de inferencia por defecto.
-         *
-         * @return el endpoint de la demo
-         */
-        public static Inference fallback() {
-            return new Inference(DEFAULT_ID);
         }
     }
 
@@ -232,81 +199,46 @@ public record ElastiflixProperties(
     }
 
     /**
-     * Selección del proveedor de embeddings, nombre visible del modelo y ajustes por proveedor.
+     * Nombre visible del modelo de embeddings y ajustes de Text Embeddings Inference.
      *
-     * <p>La calibración de EIS dejó los documentos en {@code ingest} y sin prefijo: esos dos literales viven
-     * solo en {@link #DEFAULT_DOCUMENT_INPUT_TYPE} y {@link #DEFAULT_DOCUMENT_PREFIX}, y los usan el
-     * {@link DefaultValue} del enlace y el constructor manual.</p>
-     *
-     * @param provider          proveedor activo: {@code eis} (por defecto) o {@code tei}
-     * @param modelLabel        nombre del modelo mostrado en la interfaz
-     * @param documentInputType {@code input_type} de los documentos en EIS; vacío significa no enviarlo
-     * @param documentPrefix    texto que se antepone a la sinopsis en EIS; vacío significa no anteponer nada
-     * @param tei               ajustes del cliente HTTP de Text Embeddings Inference
+     * @param modelLabel nombre del modelo mostrado en la interfaz
+     * @param tei        ajustes del cliente HTTP de Text Embeddings Inference
      */
     public record Embedding(
-            @DefaultValue(DEFAULT_PROVIDER) String provider,
             @DefaultValue(DEFAULT_MODEL_LABEL) String modelLabel,
-            @DefaultValue(DEFAULT_DOCUMENT_INPUT_TYPE) String documentInputType,
-            @DefaultValue(DEFAULT_DOCUMENT_PREFIX) String documentPrefix,
             @DefaultValue Tei tei) {
 
-        /** Proveedor predeterminado (Elastic Inference Service). */
-        public static final String DEFAULT_PROVIDER = "eis";
-
-        /** Nombre visible predeterminado del modelo, sin el punto inicial del endpoint de EIS. */
-        public static final String DEFAULT_MODEL_LABEL = "jina-embeddings-v5-omni-small";
-
-        /** {@code input_type} calibrado para las sinopsis en EIS. */
-        public static final String DEFAULT_DOCUMENT_INPUT_TYPE = "ingest";
-
-        /** Prefijo calibrado para las sinopsis en EIS: ninguno. */
-        public static final String DEFAULT_DOCUMENT_PREFIX = "";
+        /** Nombre visible predeterminado del modelo que sirve TEI. */
+        public static final String DEFAULT_MODEL_LABEL = "Qwen3-Embedding-0.6B";
 
         /**
-         * Valida el proveedor y aplica los valores predeterminados a los campos ausentes.
+         * Aplica los valores predeterminados a los campos ausentes.
          */
         public Embedding {
-            provider = EmbeddingProvider.from(provider).id();
             if (modelLabel == null || modelLabel.isBlank()) {
                 modelLabel = DEFAULT_MODEL_LABEL;
             } else {
                 modelLabel = modelLabel.strip();
             }
-            if (documentInputType == null) {
-                documentInputType = DEFAULT_DOCUMENT_INPUT_TYPE;
-            }
-            if (documentPrefix == null) {
-                documentPrefix = DEFAULT_DOCUMENT_PREFIX;
-            }
             tei = tei == null ? Tei.fallback() : tei;
         }
 
         /**
-         * Configuración predeterminada de embeddings ({@code eis} y etiqueta Jina).
+         * Configuración predeterminada de embeddings (etiqueta Qwen3 y TEI local).
          *
          * @return grupo con valores por defecto
          */
         public static Embedding fallback() {
-            return new Embedding(null, null, null, null, null);
+            return new Embedding(null, null);
         }
 
         /**
-         * Indica si el proveedor activo es Elastic Inference Service ({@code eis}).
+         * Indica si la etiqueta es la del modelo predeterminado, para enlazar su ficha.
          *
-         * @return {@code true} cuando el proveedor es {@code eis}
+         * @return {@code true} cuando la etiqueta es {@link #DEFAULT_MODEL_LABEL}
          */
-        public boolean isEis() {
-            return EmbeddingProvider.EIS.id().equals(provider);
-        }
-
-        /**
-         * Indica si el proveedor activo es Text Embeddings Inference ({@code tei}).
-         *
-         * @return {@code true} cuando el proveedor es {@code tei}
-         */
-        public boolean isTei() {
-            return EmbeddingProvider.TEI.id().equals(provider);
+        public boolean isDefaultModel() {
+            return DEFAULT_MODEL_LABEL.equals(modelLabel);
         }
     }
 

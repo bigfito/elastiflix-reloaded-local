@@ -18,8 +18,10 @@ mínimo.
 | `rrf_plot_knn256` · `rrf_plot_knn1024` | Híbrida RRF: `match` sobre `plot` más k-NN |
 
 Todas usan los valores por defecto de la página de Inicio (`OR`, `k = 100`, `num_candidates = 200`). Las peticiones
-salen de los **mismos armadores que usa la aplicación** y el vector de cada consulta del mismo servicio de inferencia,
-así que el harness mide lo que la aplicación envía.
+salen de los **mismos armadores que usa la aplicación** y el vector de cada consulta del mismo TEI con
+Qwen3-Embedding-0.6B, así que el harness mide lo que la aplicación envía. Excepción: las configuraciones `rrf_*` todavía
+se evalúan con `_rank_eval` solo sobre su parte léxica, porque la aplicación fusiona las dos listas en Java y
+`_rank_eval` evalúa una sola búsqueda. Calcular sus métricas híbridas en Java está pendiente.
 
 ## Métricas
 
@@ -33,23 +35,37 @@ nDCG usa la calificación completa. Una película sin calificar cuenta como no r
 | `recall@10` | ¿Qué fracción de las películas relevantes aparece en los 10 primeros? |
 | `ndcg@10` | ¿Están las mejores calificaciones arriba? |
 
-## Medición M4
+## Medición actual · Qwen3-Embedding-0.6B
 
-Sobre el índice de staging `elastiflix-dq-staging-20261113-220031` (6 899 películas, 13 nov 2026), con `plot` y
-`overview` analizados en inglés, con raíces (D-11). `bm25_plot` sube de 0.296 (M3) a 0.305 y `rrf_plot_knn1024` de
-0.557 a 0.564; las configuraciones vectoriales no cambian. Los mínimos de `thresholds.json` son M4 menos 0.05, hacia
-abajo a 2 decimales.
+Estudio de viabilidad del 2 dic 2026: Elasticsearch 9.5.7 local, las mismas 40 consultas, 6 899 películas y
+Qwen3-Embedding-0.6B servido por TEI. Las configuraciones `rrf_*` se midieron con RRF calculado del lado del cliente,
+como lo hace la aplicación. La última columna cuenta en cuántas de las 40 consultas la película buscada quedó primera,
+entre las 5 primeras y entre las 10 primeras.
 
-## Medición M3
+| Configuración | MRR@10 | nDCG@10 | 1.er lugar / top 5 / top 10 |
+|---|---|---|---|
+| `bm25_title` | 0.125 | 0.115 | 5 / 5 / 5 |
+| `bm25_multi_match` | 0.125 | 0.117 | 5 / 5 / 5 |
+| `bm25_plot` | 0.331 | 0.304 | 10 / 17 / 19 |
+| `knn_plot_256` | 0.484 | 0.447 | 11 / 24 / 29 |
+| `knn_plot_512` | 0.571 | 0.524 | 16 / 28 / 30 |
+| `knn_plot_1024` | 0.528 | 0.507 | 14 / 27 / 32 |
+| `rrf_title_knn256` | 0.305 | 0.306 | 7 / 16 / 22 |
+| `rrf_title_knn1024` | 0.322 | 0.340 | 7 / 17 / 26 |
+| `rrf_plot_knn256` | 0.496 | 0.449 | 15 / 24 / 29 |
+| `rrf_plot_knn1024` | 0.520 | 0.481 | 17 / 24 / 30 |
 
-Sobre el índice de staging `elastiflix-dq-staging-20261113-195801` (6 899 películas, 13 nov 2026). `bm25_plot` baja de
-0.423 en M0 a 0.296, y `rrf_plot_knn256` / `rrf_plot_knn1024` de 0.581 / 0.662 a 0.511 / 0.557. Las consultas de trama
-están escritas como un resumen y las sinopsis de Wikipedia narran con los nombres de los personajes; `plot` todavía no
-aplicaba raíces. Además, las consultas se escribieron con el vocabulario de las sinopsis generadas que la ronda quitó,
-así que BM25 sobre `plot` premiaba ese texto (D-08, R-14 en [`data-quality/BITACORA.md`](../data-quality/BITACORA.md)).
-Por eso, desde M3, el criterio para aceptar un cambio son las configuraciones `knn_*` y `rrf_title_knn*`; `bm25_plot`
-y `rrf_plot_*` solo se informan. M0 es la medición del catálogo anterior a la ronda. Los vectores suben (`knn_plot_1024` 0.742 → 0.745). Los mínimos de esa medición
-se reemplazaron con M4.
+nDCG@10 por grupo (es · trama / en · trama / es · título / en · título): `knn_plot_1024` 0.491 / 0.625 / 0.079 /
+0.629; `rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.683 / 0.034 / 0.726.
+
+- **Juicios pendientes.** 599 pares (consulta, película) del top 10 de Qwen3 todavía no tienen juicio y cuentan como no
+  relevantes, así que Qwen3 puede estar algo submedido. Califícalos con `pending.jsonl` (ver «Cómo correrlo»).
+- **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4, con
+  jina-embeddings-v5-omni-small en Elasticsearch Serverless, dio 0.745 de nDCG@10 en `knn_plot_1024`.
+- **Mínimos.** Los de `thresholds.json` son esta medición menos 0.05, redondeados hacia abajo a 2 decimales.
+- **Criterio.** Desde la ronda 4, un cambio se acepta según las configuraciones `knn_*` y `rrf_title_knn*`;
+  `bm25_plot` y `rrf_plot_*` solo se informan, porque las consultas de trama se escribieron con el vocabulario de las
+  sinopsis que la ronda quitó (D-08, R-14 en [`data-quality/BITACORA.md`](../data-quality/BITACORA.md)).
 
 ## Archivos
 
@@ -79,7 +95,7 @@ alias en cada corrida.
 
 ## Cómo correrlo
 
-Necesita `.env` y el catálogo de referencia de 6 899 películas ([`data/`](../data/README.md)); con otro catálogo, la
+Necesita `.env` con el clúster local, TEI en marcha y el catálogo de referencia de 6 899 películas ([`data/`](../data/README.md)); con otro catálogo, la
 prueba se omite y el build sale en verde igual: una medición vale solo si `target/eval/report.md` se
 reescribió en esa corrida y su tercera línea nombra el índice esperado. Solo lee: no crea ni borra índices.
 
@@ -121,8 +137,10 @@ minimum.
 | `rrf_plot_knn256` · `rrf_plot_knn1024` | Hybrid RRF: `match` on `plot` plus k-NN |
 
 They all use the Home page defaults (`OR`, `k = 100`, `num_candidates = 200`). The requests come from **the same
-builders the app uses**, and each query vector from the same inference service, so the harness measures what the app
-sends.
+builders the app uses**, and each query vector from the same TEI with Qwen3-Embedding-0.6B, so the harness measures what
+the app sends. Exception: the `rrf_*` configurations are still evaluated with `_rank_eval` on their lexical part only,
+because the app fuses the two lists in Java and `_rank_eval` evaluates a single search. Computing their hybrid metrics
+in Java is pending work.
 
 ## Metrics
 
@@ -136,22 +154,37 @@ full rating. An unrated movie counts as not relevant.
 | `recall@10` | What fraction of the relevant movies appears in the top 10? |
 | `ndcg@10` | Are the best ratings at the top? |
 
-## M4 measurement
+## Current measurement · Qwen3-Embedding-0.6B
 
-On the staging index `elastiflix-dq-staging-20261113-220031` (6,899 movies, 13 Nov 2026), with `plot` and `overview`
-analyzed in English, with stemming (D-11). `bm25_plot` goes up from 0.296 (M3) to 0.305 and `rrf_plot_knn1024` from
-0.557 to 0.564; the vector configurations do not change. The minimums in `thresholds.json` are M4 minus 0.05, rounded
-down to 2 decimals.
+Feasibility study of 2 Dec 2026: local Elasticsearch 9.5.7, the same 40 queries, 6,899 movies, and
+Qwen3-Embedding-0.6B served by TEI. The `rrf_*` configurations were measured with RRF computed client-side, the way the
+app does it. The last column counts in how many of the 40 queries the movie sought ranked first, in the top 5, and in
+the top 10.
 
-## M3 measurement
+| Configuration | MRR@10 | nDCG@10 | 1st / top 5 / top 10 |
+|---|---|---|---|
+| `bm25_title` | 0.125 | 0.115 | 5 / 5 / 5 |
+| `bm25_multi_match` | 0.125 | 0.117 | 5 / 5 / 5 |
+| `bm25_plot` | 0.331 | 0.304 | 10 / 17 / 19 |
+| `knn_plot_256` | 0.484 | 0.447 | 11 / 24 / 29 |
+| `knn_plot_512` | 0.571 | 0.524 | 16 / 28 / 30 |
+| `knn_plot_1024` | 0.528 | 0.507 | 14 / 27 / 32 |
+| `rrf_title_knn256` | 0.305 | 0.306 | 7 / 16 / 22 |
+| `rrf_title_knn1024` | 0.322 | 0.340 | 7 / 17 / 26 |
+| `rrf_plot_knn256` | 0.496 | 0.449 | 15 / 24 / 29 |
+| `rrf_plot_knn1024` | 0.520 | 0.481 | 17 / 24 / 30 |
 
-On the staging index `elastiflix-dq-staging-20261113-195801` (6,899 movies, 13 Nov 2026). `bm25_plot` drops from 0.423
-in M0 to 0.296, and `rrf_plot_knn256` / `rrf_plot_knn1024` from 0.581 / 0.662 to 0.511 / 0.557. The plot queries are
-written as a summary and the Wikipedia plots narrate with the characters' names; `plot` did not stem then. Also, the
-queries were written with the vocabulary of the generated plots the round removed, so BM25 on `plot` rewarded that
-text (D-08, R-14 in [`data-quality/BITACORA.md`](../data-quality/BITACORA.md), in Spanish). That is why, since M3, the
-criterion for accepting a change is the `knn_*` and `rrf_title_knn*` configurations; `bm25_plot` and `rrf_plot_*` are
-only reported. M0 is the measurement of the catalog before the round. The vectors go up (`knn_plot_1024` 0.742 to 0.745). Its minimums were replaced with M4.
+nDCG@10 by group (es · plot / en · plot / es · title / en · title): `knn_plot_1024` 0.491 / 0.625 / 0.079 / 0.629;
+`rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.683 / 0.034 / 0.726.
+
+- **Pending judgments.** 599 (query, movie) pairs in Qwen3's top 10 have no judgment yet and count as not relevant, so
+  Qwen3 may be somewhat under-measured. Rate them with `pending.jsonl` (see «How to run it»).
+- **Against the previous model.** On this harness Qwen3 is clearly below it: the M4 measurement of quality round 4,
+  with the previous model, gave an nDCG@10 of 0.745 for `knn_plot_1024`.
+- **Minimums.** The ones in `thresholds.json` are this measurement minus 0.05, rounded down to 2 decimals.
+- **Criterion.** Since quality round 4, a change is accepted on the `knn_*` and `rrf_title_knn*` configurations;
+  `bm25_plot` and `rrf_plot_*` are only reported, because the plot queries were written with the vocabulary of the
+  plots the round removed (D-08, R-14 in [`data-quality/BITACORA.md`](../data-quality/BITACORA.md), in Spanish).
 
 ## Files
 
@@ -167,7 +200,7 @@ shares one central element (or is a sequel when the query names a specific film)
 
 ## How to run it
 
-It needs `.env` and the 6,899-movie reference catalog ([`data/`](../data/README.md)); with any other catalog the test
+It needs `.env` with the local cluster, TEI running, and the 6,899-movie reference catalog ([`data/`](../data/README.md)); with any other catalog the test
 is skipped and the build still ends green: a measurement only counts if `target/eval/report.md` was rewritten
 in that run and its third line names the expected index. It only reads: it never creates or deletes indices.
 

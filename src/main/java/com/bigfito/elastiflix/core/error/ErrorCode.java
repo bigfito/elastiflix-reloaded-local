@@ -19,10 +19,6 @@ public enum ErrorCode {
     BOOTSTRAP_WITH_WEB("EFX-CFG-004", "La migración no puede convivir con el servidor web",
             "Falta --spring.main.web-application-type=none",
             "Vuelve a lanzar la migración con ese argumento"),
-    /** El proveedor de embeddings configurado no existe. */
-    INVALID_EMBEDDING_PROVIDER("EFX-CFG-005", "El proveedor de embeddings no es válido",
-            "ELASTIFLIX_EMBEDDING_PROVIDER tiene un valor distinto de eis y tei",
-            "Usa eis o tei en ELASTIFLIX_EMBEDDING_PROVIDER y vuelve a arrancar"),
     /** La URL o los tiempos de espera de TEI no son válidos. */
     INVALID_TEI_CONFIG("EFX-CFG-006", "La configuración de TEI no es válida",
             "La URL de TEI no es http o https, o un tiempo de espera no es positivo",
@@ -34,8 +30,8 @@ public enum ErrorCode {
 
     /** No se pudo hablar con Elasticsearch. */
     ELASTICSEARCH_UNAVAILABLE("EFX-ES-001", "No se pudo conectar con Elasticsearch",
-            "La URL o la API key no son válidas, o el proyecto Serverless no responde",
-            "Revisa ELASTICSEARCH_URL y ELASTICSEARCH_API_KEY en .env y vuelve a intentarlo"),
+            "La URL o la API key no son válidas, o Elasticsearch no responde",
+            "Revisa ELASTICSEARCH_URL, ELASTICSEARCH_API_KEY y ELASTICSEARCH_CA_CERT en .env y vuelve a intentarlo"),
     /** El alias configurado no existe ni como alias ni como índice. */
     CATALOG_NOT_FOUND("EFX-ES-002", "El catálogo no existe",
             "No hay alias ni índice concreto con ese nombre",
@@ -67,22 +63,18 @@ public enum ErrorCode {
             "El alias no se publicó con la operación única de esta demo",
             "Deja el alias apuntando a un solo índice antes de continuar"),
 
-    /** El endpoint de inferencia no respondió. */
-    INFERENCE_UNAVAILABLE("EFX-EMB-001", "No se pudo generar el vector",
-            "El id no existe o el endpoint falla",
-            "Revisa ELASTIFLIX_INFERENCE_ID y que el proyecto tenga ese endpoint"),
     /** El vector no tiene 1024 dimensiones o su norma es cero. */
     UNEXPECTED_VECTOR("EFX-EMB-002", "El vector no tiene la dimensión esperada",
             "El modelo no devolvió el vector esperado",
-            "Revisa el endpoint: la demo espera 1024 dimensiones"),
+            "Revisa el modelo que sirve TEI: la demo espera 1024 dimensiones"),
     /** No hay texto que vectorizar. */
     EMPTY_EMBEDDING_TEXT("EFX-EMB-003", "No hay texto para vectorizar",
             "La consulta o la sinopsis no trae texto",
             "Escribe un texto antes de pedir el vector"),
     /** El lote no trajo un vector por cada texto. */
-    INCOMPLETE_EMBEDDING_BATCH("EFX-EMB-004", "La inferencia no devolvió un vector por cada texto",
+    INCOMPLETE_EMBEDDING_BATCH("EFX-EMB-004", "TEI no devolvió un vector por cada texto",
             "El número de vectores del lote no es el de textos enviados",
-            "Revisa el endpoint de inferencia y vuelve a intentar"),
+            "Revisa el servidor TEI y vuelve a intentar"),
     /** El servidor TEI no respondió o devolvió un error. */
     TEI_UNAVAILABLE("EFX-EMB-005", "No se pudo generar el vector con TEI",
             "El servidor TEI no responde, agotó el tiempo de espera o devolvió un error",
@@ -217,7 +209,7 @@ public enum ErrorCode {
             "Corrige el valor para que coincida con el tipo del campo"),
     /** El archivo trae vectores y se ignoran. */
     VECTORS_IGNORED("EFX-ING-020",
-            "Los vectores del archivo se ignoran: se generarán con el servicio de inferencia",
+            "Los vectores del archivo se ignoran: se generarán con Text Embeddings Inference",
             "El archivo trae plot_256, plot_512 o plot_1024",
             "No hace falta traer esos campos; la demo los calcula"),
     /** Un hueco dentro de una lista se omitió. */

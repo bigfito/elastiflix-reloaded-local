@@ -87,7 +87,7 @@ Elasticsearch.
 | Strategy | paquete `search`: una estrategia por modo (full-text, vectorial, híbrida) | Cada modo construye su petición de forma distinta; agregar uno no toca los demás |
 | Facade | `SearchService` e `IngestService` | La capa web ve una sola entrada por caso de uso |
 | Factory (método estático o clase pequeña) | Elegir lector por tipo de archivo (`.json` / `.csv`) | Oculta qué lector se usa |
-| Gateway / Adapter | `core`: envoltura del cliente de Elasticsearch y del endpoint de inferencia | Aísla el cliente; facilita las pruebas con dobles |
+| Gateway / Adapter | `core`: envoltura del cliente de Elasticsearch y del cliente HTTP de TEI | Aísla el cliente; facilita las pruebas con dobles |
 | Observer (listener simple) | Progreso de la importación hacia la página de carga | Desacopla el trabajo en segundo plano de la interfaz |
 | Builder | Solo el del propio cliente de Elasticsearch; en clases propias prefiere `record` o métodos de fábrica | Evita boilerplate |
 
@@ -124,7 +124,7 @@ genéricas (usa clases con nombre de responsabilidad), Visitor, reflexión.
 | Paquete | `com.bigfito.elastiflix.<parte>.<área>` (`core`, `search`, `ingest` o `web`) | `com.bigfito.elastiflix.search.facet` |
 | Clase | Sustantivo en PascalCase | `HybridSearchStrategy`, `MappingValidator` |
 | Interfaz | Capacidad, sin prefijo `I` | `EmbeddingService`, `SearchStrategy` |
-| Implementación | Calificador + interfaz | `InferenceEmbeddingService` |
+| Implementación | Calificador + interfaz | `TeiEmbeddingService` |
 | Método | Verbo en camelCase | `buildRequest`, `validateRecord` |
 | Booleano | `is`/`has`/`can` | `isAdult`, `hasValidVectors` |
 | Constante | MAYÚSCULAS | `MAX_NUM_CANDIDATES` |
@@ -150,7 +150,7 @@ Abreviaturas permitidas en nombres: `RRF`, `BM25`, `KNN`, `CSV`, `JSON`, `NDJSON
   respuesta con el código y el mensaje del catálogo.
 - **Hilos virtuales:** `spring.threads.virtual.enabled=true`.
 - **Actuator:** `health` expuesto, con un indicador propio de Elasticsearch que alimenta el
-  indicador «Conectado · Elasticsearch Serverless» del header.
+  indicador «Conectado · Elasticsearch» del header, y otro de TEI (`tei`).
 - **Starters de Spring Boot 4:** `spring-boot-starter-webmvc` (no `-web`), `spring-boot-starter-thymeleaf`,
   `spring-boot-starter-actuator`, `spring-boot-starter-validation`, `spring-boot-starter-elasticsearch`;
   para MockMvc, `spring-boot-starter-webmvc-test`. `HealthIndicator` está en
@@ -197,7 +197,7 @@ public class ElastiflixApplication {
 |---|---|---|
 | Configuración | `EFX-CFG` | falta `ELASTICSEARCH_URL` |
 | Conexión e índice | `EFX-ES` | sin conexión, alias inexistente |
-| Embeddings | `EFX-EMB` | endpoint de inferencia no disponible, dimensión inesperada |
+| Embeddings | `EFX-EMB` | TEI no disponible, dimensión inesperada |
 | Búsqueda | `EFX-SRCH` | `num_candidates < k`, full-text con `from ≥ 10 000`, consulta vacía |
 | Validación de archivo | `EFX-ING` | extensión no permitida, más de 25 MB, no es UTF-8, no coincide con el mapping, sinopsis marcador, corta o que abre con una negativa del asistente (`EFX-ING-025`: «no match found», «I don't have information», «please provide», solo al inicio); un cero desconocido, un repetido en una lista, restos de un modelo (también «is a 2004 film, not 2005», «please provide more information» y «here's a summary»; una disculpa entre comillas no cuenta), un ensayo de temas («at its core», «explores the theme of», «delves into the complexities», «one of the primary themes»; no «the complexities of» ni «delves into the struggle») o una sinopsis repetida en el archivo son advertencias (`EFX-ING-023`, `024`, `026`, `027`, `028`); un texto con espacios en los extremos o repetidos, un espacio duro (U+00A0) o fuera de NFC se guarda normalizado y se avisa (`EFX-ING-029`) |
 | Importación | `EFX-IMP` | lote rechazado, conteo no cuadra, alias no cambiado |
@@ -246,10 +246,10 @@ SLF4J con un `private static final Logger LOG` por clase.
 - JUnit Jupiter (JUnit 6 en Spring Boot 4), AssertJ y Mockito (de `spring-boot-starter-test`).
 - **Nombres:** método en inglés `should<Resultado>[When<Condición>]` y `@DisplayName` en español.
 - Estructura con comentarios `// given`, `// when`, `// then`.
-- **Unitarias** (`*Test`, Surefire): sin red ni Elasticsearch; el cliente y la inferencia se sustituyen
+- **Unitarias** (`*Test`, Surefire): sin red ni Elasticsearch; el cliente de Elasticsearch y TEI se sustituyen
   por dobles.
-- **Integración** (`*IT`, Failsafe, **perfil de Maven** `it`: `./mvnw verify -Pit`): contra el proyecto
-  Elasticsearch Serverless configurado en `.env`. Todas usan `ElastiflixApplication` (`@SpringBootTest`) y el
+- **Integración** (`*IT`, Failsafe, **perfil de Maven** `it`: `./mvnw verify -Pit`): contra el
+  Elasticsearch local configurado en `.env` y con TEI en marcha. Todas usan `ElastiflixApplication` (`@SpringBootTest`) y el
   `application.yml` de la aplicación, que importa `optional:file:.env[.properties]` desde la raíz del repo, donde
   trabajan Maven, Surefire y Failsafe.
   - Las unitarias no necesitan `.env` ni red: JUnit puro o `ApplicationContextRunner`; las de web con
@@ -268,19 +268,21 @@ SLF4J con un `private static final Logger LOG` por clase.
 - **Tiempo:** `java.time` y UTC (`Instant`, `Clock` inyectable). `release_date` es `LocalDate` con
   formato `yyyy-MM-dd`. Prohibidos `Date`, `Calendar`, `SimpleDateFormat` (regla `JM-TIME-01`).
 - **Vectores:** `float[]`; 512 y 256 son los primeros N valores del vector de 1024, **renormalizados
-  (L2)**. Consultas: `input_type: search` y prefijo `Query: `. Documentos: el `input_type` y el prefijo
-  calibrados contra los vectores del catálogo, que viven **solo** como valores por defecto (`@DefaultValue`) del `record`
-  de propiedades `elastiflix.embedding.*`. En las cargas, los tres vectores **siempre** se generan con el
-  servicio de inferencia; los archivos no los necesitan (si los traen, se ignoran con advertencia) y el
-  formulario no los captura. Para leer vectores guardados, pide `"_source": {"exclude_vectors": false}`
-  (Serverless los excluye de `_source` por defecto).
+  (L2)** por la aplicación (`VectorProjector`). Los vectores vienen de TEI (`POST /embed`, lotes de 32) con
+  Qwen3-Embedding-0.6B. Consultas: `Instruct: <tarea>\nQuery:<texto>`, con la tarea de
+  `elastiflix.embedding.tei.query-instruction` y sin espacio después de `Query:`. Sinopsis: tal cual, sin prefijo.
+  En las cargas, los tres vectores **siempre** se generan con TEI; los archivos no los necesitan (si los traen, se
+  ignoran con advertencia) y el formulario no los captura. Para leer vectores guardados, pide
+  `"_source": {"exclude_vectors": false}` (Elasticsearch los excluye de `_source` por defecto).
 - **Límites:** `k ≥ 1`, `k ≤ num_candidates ≤ 10 000`; full-text `from < 10 000` (la última página se recorta a la ventana)
-  (`index.max_result_window`); híbrida `rank_window_size = k` y `rank_constant = 60`.
-- **Puntuaciones:** BM25 tal cual; k-NN `(1 + coseno) / 2`; RRF `Σ 1 / (60 + posición)`.
+  (`index.max_result_window`); híbrida: cada lista del `_msearch` con tamaño `k`, `rank_constant = 60` y la lista
+  fusionada cortada en `k`.
+- **Puntuaciones:** BM25 tal cual; k-NN `(1 + coseno) / 2`; RRF `Σ 1 / (60 + posición)`, calculado en Java
+  (`RrfFusion`); los empates se resuelven por la mejor posición y después por `id`.
 - **Alias e índices:** el nombre `elastiflix-reloaded` es configurable (`elastiflix.index.alias`); el
   código nunca lo escribe como literal fuera de la configuración por defecto. Los índices se nombran
   `<alias>-<AAAAMMDD-HHMMSS>` (UTC) y la limpieza de huérfanos solo toca los de su propio alias que no son el vigente
-  ni tienen otro alias (por ejemplo, un índice de staging publicado en producción).
+  ni tienen otro alias (por ejemplo, un índice de staging publicado como catálogo vigente).
 - **Un solo usuario:** la demo la usa una persona a la vez (fines académicos y demostrativos); no se
   agregan bloqueos ni controles de concurrencia entre búsquedas, registros e importaciones. El estado
   del trabajo de importación es inmutable (`record`) y se publica por el listener de progreso.
@@ -321,7 +323,7 @@ public enum ErrorCode {
 
     ELASTICSEARCH_UNAVAILABLE("EFX-ES-001",
             "No se pudo conectar con Elasticsearch",
-            "La URL o la API key no son válidas, o el proyecto Serverless no responde",
+            "La URL o la API key no son válidas, o Elasticsearch no responde",
             "Revisa ELASTICSEARCH_URL y ELASTICSEARCH_API_KEY en .env y vuelve a intentarlo"),
 
     K_TOO_SMALL("EFX-SRCH-002",
@@ -609,7 +611,7 @@ Decisiones deliberadas que pueden parecer poco habituales.
 
 | Desviación | Motivo |
 |---|---|
-| Sin Spring Data Elasticsearch | El proyecto usa directamente el cliente Java de Elasticsearch 9.x para controlar retrievers (`knn`, `rrf`), alias e inferencia |
+| Sin Spring Data Elasticsearch | El proyecto usa directamente el cliente Java de Elasticsearch 9.x para controlar el retriever `knn`, el `_msearch` de la híbrida y los alias. RRF se fusiona en Java y TEI se llama por HTTP |
 | `record` de hasta 35 componentes | El documento de película refleja los 34 campos del mapping |
 | Identificadores en inglés, textos en español | Coinciden con los nombres de campo del índice; Javadoc y logs en español. La interfaz, en español e inglés, toma sus textos de `messages_es`/`messages_en` |
 | Validación de ingesta sin excepciones por registro | Se deben reportar **todos** los errores del archivo de una vez |

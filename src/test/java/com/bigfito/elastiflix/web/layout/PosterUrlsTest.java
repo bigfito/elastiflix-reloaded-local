@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PosterUrlsTest {
 
     private final PosterUrls posters = new PosterUrls(new ElastiflixProperties(
-            null, null, null, null, new ElastiflixProperties.Poster("https://image.tmdb.org/t/p/w342"), null, null));
+            null, null, null, new ElastiflixProperties.Poster("https://image.tmdb.org/t/p/w342"), null, null));
 
     @ParameterizedTest
     @ValueSource(strings = {"/8IB2e4r4oVhHnANbnm7O3Tj6tF8.jpg", "/s3TBrRGB1iav7gFOCNx3H31MoES.jpg", "/a_b-c.png"})

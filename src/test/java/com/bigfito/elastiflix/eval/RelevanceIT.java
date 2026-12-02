@@ -33,7 +33,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * falla si una métrica baja de su mínimo en {@code eval/thresholds.json}.
  *
  * <p>Solo lee. No crea ni borra índices. Los cuerpos de búsqueda salen de los armadores de la aplicación y el
- * vector de cada consulta, de su servicio de inferencia (una llamada por consulta). Escribe
+ * vector de cada consulta, de su servicio de embeddings (una llamada por consulta). Escribe
  * {@code target/eval/report.md} y {@code target/eval/pending.jsonl}. Los mínimos dejan margen porque el k-NN es
  * aproximado: al reconstruir el índice, una película al borde puede moverse un lugar. Si el catálogo no tiene
  * 6 899 películas, la prueba se omite.</p>

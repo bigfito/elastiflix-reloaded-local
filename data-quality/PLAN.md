@@ -100,7 +100,7 @@ flowchart LR
 | Una carga bulk de la aplicación borra el índice anterior del alias (`OrphanCleaner`) | Por eso producción **no** se recarga por partes: se publica cambiando el alias al índice de staging, con vuelta atrás (C-01) |
 | La aplicación de la dueña del proyecto lee plantillas de `target/classes` del checkout principal | Los agentes trabajan en un **worktree aparte** (`AGENTS.md` §4) con su propio `target/`. Nunca `./mvnw clean` ni borrar `target/` |
 | La ronda 3 cambió 1 641 sinopsis por el overview de TMDB, y `plot_1024` bajó de nDCG@10 0.817 a 0.742 | Volver a la trama real debería recuperar precisión, pero hay que medirlo |
-| Un push a `main` dispara Cloud Build y despliega la demo | Se trabaja solo en local, en el worktree de `dq/ronda-4` (decisión P-04). A `main` solo llegan los hitos, que integra la dueña del proyecto (`AGENTS.md` §6) |
+| Un push a `main` desplegaba la demo pública | Se trabaja solo en local, en el worktree de `dq/ronda-4` (decisión P-04). A `main` solo llegan los hitos, que integra la dueña del proyecto (`AGENTS.md` §6) |
 
 ## Norma de sinopsis (NS)
 

@@ -14,7 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Construye una película desde el objeto que armó el validador.
  *
  * <p>Ese objeto ya viene sin {@code _id}, sin vectores y sin textos en blanco: los vectores se
- * generan después, con el servicio de inferencia.</p>
+ * generan después, con Text Embeddings Inference.</p>
  */
 public final class MovieDocuments {
 

@@ -1,4 +1,5 @@
-# Configuración de la demo. Los secretos llegan por .env o .env.local, nunca por este archivo.
+# Configuración de la demo, que corre en local: Elasticsearch autogestionado y TEI con Qwen3.
+# Los secretos llegan por .env o .env.local, nunca por este archivo.
 # La segunda importación tiene prioridad entre archivos; el entorno del proceso sigue por encima de ambas.
 spring:
   config:
@@ -26,11 +27,8 @@ elastiflix:
     ca-certificate: ${ELASTICSEARCH_CA_CERT:}
   index:
     alias: ${ELASTIFLIX_INDEX_ALIAS:elastiflix-reloaded}
-  inference:
-    id: ${ELASTIFLIX_INFERENCE_ID:.jina-embeddings-v5-omni-small}
   embedding:
-    provider: ${ELASTIFLIX_EMBEDDING_PROVIDER:eis}
-    model-label: ${ELASTIFLIX_EMBEDDING_MODEL_LABEL:jina-embeddings-v5-omni-small}
+    model-label: ${ELASTIFLIX_EMBEDDING_MODEL_LABEL:Qwen3-Embedding-0.6B}
     tei:
       url: ${ELASTIFLIX_TEI_URL:http://127.0.0.1:8085}
       query-instruction: ${ELASTIFLIX_TEI_QUERY_INSTRUCTION:Given a web search query, retrieve relevant passages that answer the query}

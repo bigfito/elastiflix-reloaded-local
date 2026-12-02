@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Comprueba que el cliente llega al proyecto Serverless.
+ * Comprueba que el cliente llega al Elasticsearch configurado.
  *
  * <p>No registra la respuesta completa: solo exige que {@code info()} traiga una versión.</p>
  */

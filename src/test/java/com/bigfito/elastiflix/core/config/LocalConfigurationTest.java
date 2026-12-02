@@ -29,7 +29,7 @@ class LocalConfigurationTest {
     private static final String BASE_FILE = """
             ELASTICSEARCH_URL=http://base.invalid
             ELASTICSEARCH_API_KEY=base-test
-            ELASTIFLIX_EMBEDDING_PROVIDER=eis
+            ELASTIFLIX_EMBEDDING_MODEL_LABEL=base-model
             SERVER_PORT=8080
             test.config.source=base
             """;
@@ -37,7 +37,7 @@ class LocalConfigurationTest {
     private static final String LOCAL_FILE = """
             ELASTICSEARCH_URL=https://local.invalid
             ELASTICSEARCH_API_KEY=local-test
-            ELASTIFLIX_EMBEDDING_PROVIDER=tei
+            ELASTIFLIX_EMBEDDING_MODEL_LABEL=local-model
             SERVER_PORT=8090
             test.config.source=local
             """;
@@ -55,7 +55,7 @@ class LocalConfigurationTest {
         ResolvedConfig resolved = runIn(tempDir);
 
         // then
-        assertThat(resolved).isEqualTo(new ResolvedConfig("base", "http://base.invalid", 8080, "eis"));
+        assertThat(resolved).isEqualTo(new ResolvedConfig("base", "http://base.invalid", 8080, "base-model"));
     }
 
     @Test
@@ -69,7 +69,7 @@ class LocalConfigurationTest {
         ResolvedConfig resolved = runIn(tempDir);
 
         // then
-        assertThat(resolved).isEqualTo(new ResolvedConfig("local", "https://local.invalid", 8090, "tei"));
+        assertThat(resolved).isEqualTo(new ResolvedConfig("local", "https://local.invalid", 8090, "local-model"));
     }
 
     @Test
@@ -87,29 +87,28 @@ class LocalConfigurationTest {
     }
 
     @Test
-    @DisplayName("la plantilla local contiene todos los valores públicos y deja las credenciales vacías")
+    @DisplayName("la plantilla .env.example contiene todos los valores públicos y deja las credenciales vacías")
     void shouldProvideACompleteLocalExampleWithoutCredentials() throws IOException {
         // given
         Properties example = new Properties();
-        try (Reader reader = Files.newBufferedReader(Path.of(".env.local.example"), StandardCharsets.UTF_8)) {
+        try (Reader reader = Files.newBufferedReader(Path.of(".env.example"), StandardCharsets.UTF_8)) {
             example.load(reader);
         }
 
         // when
-        String provider = example.getProperty("ELASTIFLIX_EMBEDDING_PROVIDER");
+        String url = example.getProperty("ELASTICSEARCH_URL");
 
         // then
-        assertThat(provider).isEqualTo("tei");
+        assertThat(url).isEqualTo("https://localhost:9200");
         assertThat(example.stringPropertyNames()).containsExactlyInAnyOrder(
                 "ELASTICSEARCH_URL", "ELASTICSEARCH_API_KEY", "ELASTICSEARCH_CA_CERT",
-                "ELASTIFLIX_EMBEDDING_PROVIDER", "ELASTIFLIX_EMBEDDING_MODEL_LABEL",
-                "ELASTIFLIX_TEI_URL", "SERVER_PORT");
-        assertThat(example.getProperty("ELASTICSEARCH_URL")).isEqualTo("https://localhost:9200");
+                "ELASTIFLIX_INDEX_ALIAS", "ELASTIFLIX_EMBEDDING_MODEL_LABEL", "ELASTIFLIX_TEI_URL",
+                "ELASTIFLIX_INGEST_BATCH_SIZE", "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT");
         assertThat(example.getProperty("ELASTICSEARCH_API_KEY")).isEmpty();
         assertThat(example.getProperty("ELASTICSEARCH_CA_CERT")).isEmpty();
         assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
         assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
-        assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8090");
+        assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8080");
     }
 
     private void write(String name, String content) throws IOException {
@@ -131,10 +130,10 @@ class LocalConfigurationTest {
                 environment.getProperty("test.config.source"),
                 environment.getProperty("elastiflix.elasticsearch.url"),
                 environment.getProperty("server.port", Integer.class),
-                environment.getProperty("elastiflix.embedding.provider"));
+                environment.getProperty("elastiflix.embedding.model-label"));
     }
 
-    private record ResolvedConfig(String source, String url, int port, String provider) {
+    private record ResolvedConfig(String source, String url, int port, String modelLabel) {
     }
 
     /** Redirige únicamente los dos archivos importados; el resto del classpath sigue intacto. */

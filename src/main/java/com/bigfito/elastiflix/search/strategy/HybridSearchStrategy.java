@@ -42,7 +42,7 @@ public class HybridSearchStrategy implements SearchStrategy {
     /**
      * Crea la estrategia híbrida.
      *
-     * @param embeddings servicio de inferencia de la consulta
+     * @param embeddings servicio de embeddings de la consulta
      * @param requests   las dos partes del {@code _msearch}
      * @param joiner     quién copia BM25, similitud y posiciones
      * @param transport  quien llama a Elasticsearch

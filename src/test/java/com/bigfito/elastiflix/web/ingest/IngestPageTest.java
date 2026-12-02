@@ -156,7 +156,7 @@ class IngestPageTest {
                         + "anterior se borra, en una sola operación: el catálogo queda solo con las películas de este "
                         + "archivo. Si Elasticsearch rechaza un lote o la comprobación falla, el índice temporal se "
                         + "borra y el catálogo queda exactamente como estaba. Los vectores de la sinopsis se generan "
-                        + "para cada película con el servicio de inferencia de Elasticsearch."))
+                        + "para cada película con Text Embeddings Inference (Qwen3-Embedding-0.6B)."))
                 .andExpect(jsonPath("$.texts.progressText").value(
                         "0 de 4 322 importadas · lote 0 de 44 · índice temporal elastiflix-reloaded-AAAAMMDD-HHMMSS"))
                 .andExpect(jsonPath("$.texts.fileMeta").value("107.3 MB · 4 322 documentos"));
@@ -176,7 +176,7 @@ class IngestPageTest {
                         + "sin índice temporal. Si un id ya existe, la película se reemplaza. Si Elasticsearch rechaza "
                         + "un lote o cancelas la carga, lo que ya se escribió se queda en el catálogo y la página dice "
                         + "cuántas películas se agregaron. Los vectores de la sinopsis se generan para cada película "
-                        + "con el servicio de inferencia de Elasticsearch."))
+                        + "con Text Embeddings Inference (Qwen3-Embedding-0.6B)."))
                 .andExpect(jsonPath("$.texts.progressText").value(
                         "0 de 4 322 agregadas · lote 0 de 44 · índice vigente (alias elastiflix-reloaded)"));
         mvc.perform(get("/cargar/trabajos/" + JOB).param("lang", "en"))
@@ -262,7 +262,7 @@ class IngestPageTest {
 
         mvc.perform(get("/cargar/trabajos/" + JOB))
                 .andExpect(jsonPath("$.texts.warnings[0]").value("El archivo trae plot_256, plot_512 y plot_1024: "
-                        + "se ignorarán y se generarán con el servicio de inferencia."))
+                        + "se ignorarán y se generarán con Text Embeddings Inference."))
                 .andExpect(jsonPath("$.texts.warnings[1]").value("spoken_languages: se omite (62)."))
                 .andExpect(jsonPath("$.texts.warnings[2]").value("tagline: sin valor."));
     }
