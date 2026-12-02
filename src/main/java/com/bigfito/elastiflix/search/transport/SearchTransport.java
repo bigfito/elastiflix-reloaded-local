@@ -24,7 +24,7 @@ public interface SearchTransport {
     /**
      * Ejecuta varias búsquedas en una sola llamada.
      *
-     * @param request      petición con las tres partes de la híbrida
+     * @param request      petición con las dos partes de la híbrida
      * @param documentType clase del documento
      * @param <T>          tipo del documento
      * @return una respuesta por cada búsqueda

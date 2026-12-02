@@ -33,12 +33,12 @@ public class LexicalQueryBuilder {
     }
 
     /**
-     * La consulta de palabras, sin filtros. La híbrida la mete dentro del retriever.
+     * La consulta de palabras, sin filtros.
      *
      * @param query consulta ya validada
      * @return {@code match} o {@code multi_match}
      */
-    public Query text(SearchQuery query) {
+    private Query text(SearchQuery query) {
         FullTextSettings settings = query.fullText();
         if (settings.type() == MatchType.MULTI_MATCH) {
             return multiMatch(query.text(), settings.operator());

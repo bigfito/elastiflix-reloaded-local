@@ -1,7 +1,7 @@
 package com.bigfito.elastiflix.search.strategy;
 
 /**
- * Constantes de Reciprocal Rank Fusion que comparten la petición y el cálculo.
+ * Constantes de Reciprocal Rank Fusion que comparten la fusión y las pruebas.
  */
 public final class Rrf {
 

@@ -29,10 +29,9 @@ import org.springframework.stereotype.Component;
 public class HybridSearchStrategy implements SearchStrategy {
 
     private static final Logger LOG = LoggerFactory.getLogger(HybridSearchStrategy.class);
-    private static final int FUSED = 0;
-    private static final int LEXICAL = 1;
-    private static final int VECTOR = 2;
-    private static final int PARTS = 3;
+    private static final int LEXICAL = 0;
+    private static final int VECTOR = 1;
+    private static final int PARTS = 2;
 
     private final EmbeddingService embeddings;
     private final HybridRequestBuilder requests;
@@ -44,7 +43,7 @@ public class HybridSearchStrategy implements SearchStrategy {
      * Crea la estrategia híbrida.
      *
      * @param embeddings servicio de inferencia de la consulta
-     * @param requests   las tres partes del {@code _msearch}
+     * @param requests   las dos partes del {@code _msearch}
      * @param joiner     quién copia BM25, similitud y posiciones
      * @param transport  quien llama a Elasticsearch
      * @param properties alias configurado; esta estrategia solo lo lee
@@ -86,17 +85,17 @@ public class HybridSearchStrategy implements SearchStrategy {
     private List<RankedHit> ranked(SearchQuery query, float[] vector, int size) {
         MsearchResponse<Movie> response = transport.msearch(
                 requests.build(properties.index().alias(), query, vector, size), Movie.class);
-        return join(query, response);
+        return join(query, response, size);
     }
 
-    private List<RankedHit> join(SearchQuery query, MsearchResponse<Movie> response) {
+    private List<RankedHit> join(SearchQuery query, MsearchResponse<Movie> response, int size) {
         List<MultiSearchResponseItem<Movie>> parts = response.responses();
         if (parts.size() != PARTS) {
             throw wrongParts(parts.size());
         }
-        List<RankedHit> fused = HitReader.hits(part(parts.get(FUSED)));
-        List<RankedHit> lexical = HitReader.ids(part(parts.get(LEXICAL)));
-        List<RankedHit> vector = HitReader.ids(part(parts.get(VECTOR)));
+        List<RankedHit> lexical = HitReader.hits(part(parts.get(LEXICAL)));
+        List<RankedHit> vector = HitReader.hits(part(parts.get(VECTOR)));
+        List<RankedHit> fused = RrfFusion.fuse(lexical, vector, size);
         return joiner.join(fused, lexical, vector, query.knn().k());
     }
 
@@ -123,7 +122,7 @@ public class HybridSearchStrategy implements SearchStrategy {
     }
 
     /**
-     * Elasticsearch respondió, pero no con las tres listas que se pidieron: no es un corte de red, así que no se
+     * Elasticsearch respondió, pero no con las dos listas que se pidieron: no es un corte de red, así que no se
      * dice «No se pudo conectar» ({@code EFX-ES-001}) sino que la operación no se pudo completar ({@code EFX-ES-007}).
      */
     private ElasticsearchAccessException wrongParts(int received) {

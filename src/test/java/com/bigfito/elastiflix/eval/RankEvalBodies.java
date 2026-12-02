@@ -35,7 +35,7 @@ public final class RankEvalBodies {
      *
      * @param fullText petición full-text
      * @param vectors  petición k-NN
-     * @param hybrid   petición híbrida; se usa su búsqueda RRF
+     * @param hybrid   petición híbrida; su evaluación RRF se migrará a Java en la fase del harness
      * @param mapper   el mismo mapper JSON del cliente de Elasticsearch
      */
     public RankEvalBodies(FullTextRequestBuilder fullText, VectorRequestBuilder vectors,

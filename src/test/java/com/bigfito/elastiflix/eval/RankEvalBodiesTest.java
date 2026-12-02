@@ -20,7 +20,7 @@ class RankEvalBodiesTest {
     private final RankEvalBodies bodies = new RankEvalBodies(
             new FullTextRequestBuilder(new LexicalQueryBuilder(new FilterQueryBuilder())),
             new VectorRequestBuilder(new FilterQueryBuilder()),
-            new HybridRequestBuilder(new LexicalQueryBuilder(new FilterQueryBuilder()), new FilterQueryBuilder(),
+            new HybridRequestBuilder(new LexicalQueryBuilder(new FilterQueryBuilder()),
                     new VectorRequestBuilder(new FilterQueryBuilder())),
             new Jackson3JsonpMapper());
 
@@ -45,13 +45,18 @@ class RankEvalBodiesTest {
     }
 
     @Test
-    @DisplayName("la híbrida usa la búsqueda RRF de la aplicación, no sus listas de apoyo")
-    void shouldUseTheFusedRrfSearch() {
-        ObjectNode body = bodies.body(EvalConfig.RRF_TITLE_1024, "alias", "un barco", MODEL);
+    @DisplayName("la híbrida ya no incorpora un retriever rrf mientras su evaluación migra a Java")
+    void shouldNotBuildAServerSideRrfRetriever() {
+        // given
+        EvalConfig hybrid = EvalConfig.RRF_TITLE_1024;
 
-        assertThat(body.at("/retriever/rrf/rank_window_size").asInt()).isEqualTo(100);
-        assertThat(body.at("/retriever/rrf/retrievers")).hasSize(2);
-        assertThat(body.at("/retriever/rrf/retrievers/1/knn/query_vector")).hasSize(1024);
+        // when
+        ObjectNode body = bodies.body(hybrid, "alias", "un barco", MODEL);
+
+        // then
+        assertThat(body.propertyNames()).containsExactly("query");
+        assertThat(body.at("/query/bool/must/0/match/title/query").asString()).isEqualTo("un barco");
+        assertThat(body.has("retriever")).isFalse();
     }
 
     private static float[] model() {

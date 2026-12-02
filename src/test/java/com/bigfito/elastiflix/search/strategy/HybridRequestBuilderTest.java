@@ -22,66 +22,78 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * El JSON de las tres partes del {@code _msearch}. El vector de la prueba es corto.
+ * El JSON de las dos partes del {@code _msearch}. El vector de la prueba es corto.
  */
 class HybridRequestBuilderTest {
 
     private static final float[] VECTOR = {0.5f, 0.25f};
     private static final String PREFERENCE = "elastiflix-test";
     private static final Pattern GENERATED = Pattern.compile("elastiflix-[0-9a-f-]{36}");
-    /** Una por cabecera del {@code _msearch}: las tres búsquedas comparten el mismo valor. */
-    private static final int SHARED_PREFERENCES = 3;
+    /** Una por cabecera del {@code _msearch}: las dos búsquedas comparten el mismo valor. */
+    private static final int SHARED_PREFERENCES = 2;
     private static final String HEADER =
             "\"header\":{\"index\":[\"catalogo\"],\"preference\":\"elastiflix-test\"}";
     private static final String SOURCE = "\"_source\":{\"excludes\":[\"plot_256\",\"plot_512\",\"plot_1024\"]}";
-    private static final String IDS = "\"_source\":false";
     private static final String MATCH = "{\"match\":{\"title\":{\"operator\":\"and\",\"query\":\"toy story\"}}}";
     private static final String KNN = "\"field\":\"plot_1024\",\"query_vector\":[0.5,0.25],\"k\":100,"
             + "\"num_candidates\":200";
     private static final String FILTERS =
             "{\"term\":{\"adult\":{\"value\":false}}},{\"terms\":{\"genres\":[\"Drama\"]}}";
     private static final String WITHOUT_FILTERS = "["
-            + "{" + HEADER + ",\"body\":{\"retriever\":{\"rrf\":{\"retrievers\":["
-            + "{\"standard\":{\"query\":" + MATCH + "}},{\"knn\":{" + KNN + "}}],"
-            + "\"rank_constant\":60,\"rank_window_size\":100}},\"size\":100," + SOURCE + "}},"
             + "{" + HEADER + ",\"body\":{\"query\":{\"bool\":{\"must\":[" + MATCH + "]}},\"size\":100,"
-            + IDS + "}},"
-            + "{" + HEADER + ",\"body\":{\"retriever\":{\"knn\":{" + KNN + "}},\"size\":100," + IDS + "}}]";
+            + SOURCE + "}},"
+            + "{" + HEADER + ",\"body\":{\"retriever\":{\"knn\":{" + KNN + "}},\"size\":100,"
+            + SOURCE + "}}]";
     private static final String WITH_FILTERS = "["
-            + "{" + HEADER + ",\"body\":{\"retriever\":{\"rrf\":{\"filter\":[" + FILTERS + "],\"retrievers\":["
-            + "{\"standard\":{\"query\":" + MATCH + "}},{\"knn\":{" + KNN + "}}],"
-            + "\"rank_constant\":60,\"rank_window_size\":100}},\"size\":100," + SOURCE + "}},"
             + "{" + HEADER + ",\"body\":{\"query\":{\"bool\":{\"filter\":[" + FILTERS + "],\"must\":["
-            + MATCH + "]}},\"size\":100," + IDS + "}},"
+            + MATCH + "]}},\"size\":100," + SOURCE + "}},"
             + "{" + HEADER + ",\"body\":{\"retriever\":{\"knn\":{\"filter\":[" + FILTERS + "],"
-            + KNN + "}},\"size\":100," + IDS + "}}]";
+            + KNN + "}},\"size\":100," + SOURCE + "}}]";
 
     private final HybridRequestBuilder builder = new HybridRequestBuilder(
             new LexicalQueryBuilder(new FilterQueryBuilder()),
-            new FilterQueryBuilder(),
             new VectorRequestBuilder(new FilterQueryBuilder()));
 
     @Test
-    @DisplayName("las tres búsquedas comparten preference, rank_constant 60 y size igual a k")
-    void shouldBuildThreeSearchesWhenThereAreNoFilters() {
-        assertThat(json(SearchFilters.none())).isEqualTo(WITHOUT_FILTERS);
+    @DisplayName("las dos búsquedas comparten preference, traen la película y usan size igual a k")
+    void shouldBuildTwoSearchesWithMoviesWhenThereAreNoFilters() {
+        // given
+        SearchFilters filters = SearchFilters.none();
+
+        // when
+        String body = json(filters);
+
+        // then
+        assertThat(body).isEqualTo(WITHOUT_FILTERS);
+        assertThat(body).doesNotContain("rrf", "rank_window_size");
     }
 
     @Test
-    @DisplayName("el filtro va en el rrf y en los componentes, no dentro de standard ni de knn del rrf")
-    void shouldPutTheFilterOnRrfAndOnEachComponentWhenOneIsPresent() {
+    @DisplayName("el filtro va en la consulta léxica y dentro del retriever knn")
+    void shouldPutTheFilterOnBothComponentsWhenOneIsPresent() {
+        // given
         SearchFilters filters = new SearchFilters(List.of(false), List.of("Drama"), List.of(), List.of(), null, null);
-        assertThat(json(filters)).isEqualTo(WITH_FILTERS);
+
+        // when
+        String body = json(filters);
+
+        // then
+        assertThat(body).isEqualTo(WITH_FILTERS);
     }
 
     @Test
-    @DisplayName("la confirmación de un vacío pide size 1 y conserva rank_window_size = k")
+    @DisplayName("la confirmación de un vacío pide size 1 y conserva k en 100")
     void shouldAskForOneHitWhenConfirmingThereAreResults() {
-        String body = json(SearchFilters.none(), 1);
+        // given
+        SearchFilters filters = SearchFilters.none();
+
+        // when
+        String body = json(filters, 1);
+
+        // then
         assertThat(body).contains("\"size\":1");
-        assertThat(body).contains("\"rank_window_size\":100");
         assertThat(body).contains("\"k\":100");
-        assertThat(body).doesNotContain("\"size\":100");
+        assertThat(body).doesNotContain("\"size\":100", "\"rank_window_size\":100");
     }
 
     private String json(SearchFilters filters) {

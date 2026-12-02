@@ -67,7 +67,7 @@ class KnnStrategiesTest {
     private final SearchService service = new SearchService(List.of(
             new VectorSearchStrategy(embeddings, vectors, transport, properties),
             new HybridSearchStrategy(embeddings, new HybridRequestBuilder(
-                    new LexicalQueryBuilder(new FilterQueryBuilder()), new FilterQueryBuilder(), vectors),
+                    new LexicalQueryBuilder(new FilterQueryBuilder()), vectors),
                     new ScoreJoiner(), transport, properties)),
             new FacetCalculator(), new Paginator(), catalog, properties);
 
@@ -90,7 +90,7 @@ class KnnStrategiesTest {
     void shouldEmbedTheHybridQueryOnceWhenConfirmingTheFilteredEmptyState() {
         when(embeddings.embedQuery(anyString())).thenReturn(unit());
         when(transport.msearch(any(MsearchRequest.class), eq(Movie.class)))
-                .thenReturn(msearch(ok(0), ok(0), ok(0)), msearch(ok(1), ok(1), ok(1)));
+                .thenReturn(msearch(ok(0), ok(0)), msearch(ok(1), ok(1)));
 
         SearchResult result = service.search(query(SearchMode.HYBRID, drama()));
 
@@ -104,7 +104,7 @@ class KnnStrategiesTest {
     void shouldFailWhenAPartOfTheMultiSearchFails() {
         when(embeddings.embedQuery(anyString())).thenReturn(unit());
         MultiSearchResponseItem<Movie> failed = failure(500, "search_phase_execution_exception");
-        when(transport.msearch(any(MsearchRequest.class), eq(Movie.class))).thenReturn(msearch(ok(1), failed, ok(1)));
+        when(transport.msearch(any(MsearchRequest.class), eq(Movie.class))).thenReturn(msearch(ok(1), failed));
 
         assertThatThrownBy(() -> service.search(query(SearchMode.HYBRID, SearchFilters.none())))
                 .isInstanceOf(ElasticsearchAccessException.class)
@@ -119,7 +119,7 @@ class KnnStrategiesTest {
         when(embeddings.embedQuery(anyString())).thenReturn(unit());
         MultiSearchResponseItem<Movie> rejected = failure(400, "illegal_argument_exception");
         when(transport.msearch(any(MsearchRequest.class), eq(Movie.class)))
-                .thenReturn(msearch(ok(1), ok(1), rejected));
+                .thenReturn(msearch(ok(1), rejected));
 
         // when
         var thrown = catchThrowableOfType(ElasticsearchAccessException.class,
@@ -130,11 +130,11 @@ class KnnStrategiesTest {
     }
 
     @Test
-    @DisplayName("un _msearch que no trae exactamente tres partes da EFX-ES-007, no «sin conexión»")
+    @DisplayName("un _msearch que no trae exactamente dos partes da EFX-ES-007, no «sin conexión»")
     void shouldFailWhenTheMultiSearchHasTheWrongNumberOfParts() {
         // given
         when(embeddings.embedQuery(anyString())).thenReturn(unit());
-        when(transport.msearch(any(MsearchRequest.class), eq(Movie.class))).thenReturn(msearch(ok(1), ok(1)));
+        when(transport.msearch(any(MsearchRequest.class), eq(Movie.class))).thenReturn(msearch(ok(1)));
 
         // when
         var thrown = catchThrowableOfType(ElasticsearchAccessException.class,
