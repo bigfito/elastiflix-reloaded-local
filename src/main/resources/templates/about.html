@@ -74,7 +74,7 @@
 
       <section id="vectorial" aria-labelledby="h-vectorial">
         <div class="section-head"><span class="mode-icon mint" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7l4.7 1.8l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg></span><h2 id="h-vectorial" th:text="#{about.vector.heading}"></h2></div>
-        <p th:utext="#{about.vector.lead}"></p>
+        <p th:utext="#{about.vector.lead(${#strings.escapeXml(shell.modelLabel)})}"></p>
         <div class="note mint">
           <h3 th:text="#{about.vector.knn.title}"></h3>
           <p th:text="#{about.vector.knn.body}"></p>
@@ -133,12 +133,13 @@
           <div><dt>k</dt><dd th:utext="#{about.vector.setting.k.dd}"></dd></div>
           <div><dt>num_candidates</dt><dd th:utext="#{about.vector.setting.cand.dd}"></dd></div>
         </dl>
-        <p th:utext="#{about.vector.implNote}"></p>
+        <p th:utext="${shell.eisEmbedding} ? #{about.vector.implNote} : #{about.vector.implNote.tei}"></p>
         <p class="docs"><span th:text="#{about.common.docs}"></span>
           <a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/knn-retriever">kNN retriever</a>
           <a href="https://www.elastic.co/docs/solutions/search/vector/knn/approximate-knn">Approximate kNN</a>
           <a href="https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/dense-vector">Dense vector</a>
-          <a href="https://huggingface.co/jinaai/jina-embeddings-v5-omni-small">jina-embeddings-v5-omni-small</a>
+          <a th:if="${shell.defaultJinaModel}" href="https://huggingface.co/jinaai/jina-embeddings-v5-omni-small" th:text="${shell.modelLabel}">jina-embeddings-v5-omni-small</a>
+          <span th:unless="${shell.defaultJinaModel}" th:text="${shell.modelLabel}"></span>
         </p>
       </section>
 
@@ -219,7 +220,7 @@
         </dl>
         <h3 th:text="#{about.load.imp.title}"></h3>
         <dl>
-          <div><dt th:text="#{about.load.imp.vec.dt}"></dt><dd th:utext="#{about.load.imp.vec.dd}"></dd></div>
+          <div><dt th:text="#{about.load.imp.vec.dt}"></dt><dd th:utext="${shell.eisEmbedding} ? #{about.load.imp.vec.dd(${#strings.escapeXml(shell.modelLabel)})} : #{about.load.imp.vec.dd.tei(${#strings.escapeXml(shell.modelLabel)})}"></dd></div>
           <div><dt th:text="#{about.load.imp.append.dt}"></dt><dd th:utext="#{about.load.imp.append.dd(${batchSize})}"></dd></div>
           <div><dt th:text="#{about.load.imp.bulk.dt}"></dt><dd th:text="#{about.load.imp.bulk.dd(${batchSize})}"></dd></div>
           <div><dt th:text="#{about.load.imp.pub.dt}"></dt><dd th:utext="#{about.load.imp.pub.dd(${shell.alias})}"></dd></div>
@@ -242,7 +243,7 @@
               <thead><tr><th th:text="#{about.common.field}"></th><th th:text="#{about.common.type}"></th><th th:text="#{about.catalog.th.content}"></th><th th:text="#{about.catalog.th.use}"></th><th th:text="#{about.catalog.th.json}"></th><th th:text="#{about.catalog.th.csv}"></th></tr></thead>
               <tbody>
                 <tr th:each="field : ${group.fields}" th:classappend="${field.subfield()} ? 'subfield'">
-                  <td><th:block th:if="${field.subfield()}"><th:block th:text="${#strings.substringBefore(field.name(), '.') + '.'}">keywords.</th:block><wbr></th:block><th:block th:text="${field.subfield()} ? ${#strings.substringAfter(field.name(), '.')} : ${field.name()}">id</th:block></td><td th:text="${field.type()}">keyword</td><td th:utext="#{${field.contentKey()}}"></td><td th:text="#{${field.useKey()}}"></td><td th:classappend="${field.required()} ? 'req-yes'" th:text="#{${field.jsonKey()}}"></td><td th:classappend="${field.required()} ? 'req-yes'" th:text="#{${field.csvKey()}}"></td>
+                  <td><th:block th:if="${field.subfield()}"><th:block th:text="${#strings.substringBefore(field.name(), '.') + '.'}">keywords.</th:block><wbr></th:block><th:block th:text="${field.subfield()} ? ${#strings.substringAfter(field.name(), '.')} : ${field.name()}">id</th:block></td><td th:text="${field.type()}">keyword</td><td th:if="${field.name() == 'plot_1024'}" th:text="#{${field.contentKey()}(${shell.modelLabel})}"></td><td th:unless="${field.name() == 'plot_1024'}" th:utext="#{${field.contentKey()}}"></td><td th:text="#{${field.useKey()}}"></td><td th:classappend="${field.required()} ? 'req-yes'" th:text="#{${field.jsonKey()}}"></td><td th:classappend="${field.required()} ? 'req-yes'" th:text="#{${field.csvKey()}}"></td>
                 </tr>
               </tbody>
             </table>

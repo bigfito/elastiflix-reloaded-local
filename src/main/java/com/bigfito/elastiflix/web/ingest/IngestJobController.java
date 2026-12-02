@@ -165,7 +165,7 @@ public class IngestJobController {
     private JobScreen screen(String jobId, Locale locale) {
         JobView view = ingest.job(jobId);
         return new JobScreen(
-                translator.job(view, locale), JobTexts.of(view, limits.alias(), locale, messages, translator));
+                translator.job(view, locale), JobTexts.of(view, limits, locale, messages, translator));
     }
 
     /** Un CSV sin encabezado se rechaza en la subida, antes de crear el trabajo. */

@@ -4,41 +4,38 @@ package com.bigfito.elastiflix.core.error;
 public enum ErrorCode {
 
     /** Falta {@code ELASTICSEARCH_URL} al arrancar. */
-    MISSING_ELASTICSEARCH_URL("EFX-CFG-001",
-            "Falta la URL de Elasticsearch",
+    MISSING_ELASTICSEARCH_URL("EFX-CFG-001", "Falta la URL de Elasticsearch",
             "ELASTICSEARCH_URL no está definida o está vacía",
             "Revisa ELASTICSEARCH_URL en .env y vuelve a arrancar"),
-
     /** Falta {@code ELASTICSEARCH_API_KEY} al arrancar. */
-    MISSING_API_KEY("EFX-CFG-002",
-            "Falta la API key de Elasticsearch",
+    MISSING_API_KEY("EFX-CFG-002", "Falta la API key de Elasticsearch",
             "ELASTICSEARCH_API_KEY no está definida o está vacía",
             "Revisa ELASTICSEARCH_API_KEY en .env y vuelve a arrancar"),
-
     /** El jar de core no incluye el mapping del catálogo. */
-    MAPPING_NOT_PACKAGED("EFX-CFG-003",
-            "No está el mapping del catálogo",
+    MAPPING_NOT_PACKAGED("EFX-CFG-003", "No está el mapping del catálogo",
             "No se empaquetó elasticsearch/elastiflix-reloaded-mapping.json",
             "Reconstruye la aplicación con el recurso del mapping"),
-
     /** La migración se lanzó con el servidor web encendido. */
-    BOOTSTRAP_WITH_WEB("EFX-CFG-004",
-            "La migración no puede convivir con el servidor web",
+    BOOTSTRAP_WITH_WEB("EFX-CFG-004", "La migración no puede convivir con el servidor web",
             "Falta --spring.main.web-application-type=none",
             "Vuelve a lanzar la migración con ese argumento"),
+    /** El proveedor de embeddings configurado no existe. */
+    INVALID_EMBEDDING_PROVIDER("EFX-CFG-005", "El proveedor de embeddings no es válido",
+            "ELASTIFLIX_EMBEDDING_PROVIDER tiene un valor distinto de eis y tei",
+            "Usa eis o tei en ELASTIFLIX_EMBEDDING_PROVIDER y vuelve a arrancar"),
+    /** La URL o los tiempos de espera de TEI no son válidos. */
+    INVALID_TEI_CONFIG("EFX-CFG-006", "La configuración de TEI no es válida",
+            "La URL de TEI no es http o https, o un tiempo de espera no es positivo",
+            "Revisa ELASTIFLIX_TEI_URL y los tiempos de espera de TEI y vuelve a arrancar"),
 
     /** No se pudo hablar con Elasticsearch. */
-    ELASTICSEARCH_UNAVAILABLE("EFX-ES-001",
-            "No se pudo conectar con Elasticsearch",
+    ELASTICSEARCH_UNAVAILABLE("EFX-ES-001", "No se pudo conectar con Elasticsearch",
             "La URL o la API key no son válidas, o el proyecto Serverless no responde",
             "Revisa ELASTICSEARCH_URL y ELASTICSEARCH_API_KEY en .env y vuelve a intentarlo"),
-
     /** El alias configurado no existe ni como alias ni como índice. */
-    CATALOG_NOT_FOUND("EFX-ES-002",
-            "El catálogo no existe",
+    CATALOG_NOT_FOUND("EFX-ES-002", "El catálogo no existe",
             "No hay alias ni índice concreto con ese nombre",
             "Revisa el alias configurado y que el proyecto tenga el catálogo"),
-
     /** El reindex no copió todos los documentos. */
     REINDEX_COUNT_MISMATCH("EFX-ES-003",
             "El índice nuevo no tiene los mismos documentos que el original",
@@ -46,57 +43,46 @@ public enum ErrorCode {
             "No se publicó el alias y el catálogo original sigue igual. El índice nuevo se borra si el original "
                     + "sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la importación o la "
                     + "migración"),
-
     /** La tarea de {@code _reindex} terminó con error o no llegó a completarse. */
-    REINDEX_FAILED("EFX-ES-006",
-            "No se pudo copiar el catálogo al índice nuevo",
+    REINDEX_FAILED("EFX-ES-006", "No se pudo copiar el catálogo al índice nuevo",
             "La tarea de reindex terminó con error o no se completó",
             "No se publicó el alias y el catálogo original sigue igual. Se pide cancelar la tarea y el índice nuevo "
                     + "se borra si el original sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la "
                     + "importación o la migración"),
-
     /** La llamada única a {@code _aliases} no movió el alias: sigue en el índice anterior. */
-    ALIAS_PUBLISH_FAILED("EFX-ES-004",
-            "No se pudo publicar el alias",
+    ALIAS_PUBLISH_FAILED("EFX-ES-004", "No se pudo publicar el alias",
             "Elasticsearch rechazó la publicación y el alias sigue en el índice anterior",
             "El catálogo anterior sigue igual. El índice nuevo se borra; si quedó, bórralo a mano. "
                     + "Revisa el catálogo y vuelve a intentarlo"),
-
     /** Elasticsearch respondió 4xx. No es un fallo de red. */
-    ELASTICSEARCH_REJECTED("EFX-ES-007",
-            "Elasticsearch rechazó la operación",
+    ELASTICSEARCH_REJECTED("EFX-ES-007", "Elasticsearch rechazó la operación",
             "El proyecto respondió un error 4xx",
             "Revisa el tipo de error en el log y corrige la petición"),
-
     /** El alias apunta a más de un índice. */
-    ALIAS_AMBIGUOUS("EFX-ES-005",
-            "El alias apunta a más de un índice",
+    ALIAS_AMBIGUOUS("EFX-ES-005", "El alias apunta a más de un índice",
             "El alias no se publicó con la operación única de esta demo",
             "Deja el alias apuntando a un solo índice antes de continuar"),
 
     /** El endpoint de inferencia no respondió. */
-    INFERENCE_UNAVAILABLE("EFX-EMB-001",
-            "No se pudo generar el vector",
+    INFERENCE_UNAVAILABLE("EFX-EMB-001", "No se pudo generar el vector",
             "El id no existe o el endpoint falla",
             "Revisa ELASTIFLIX_INFERENCE_ID y que el proyecto tenga ese endpoint"),
-
     /** El vector no tiene 1024 dimensiones o su norma es cero. */
-    UNEXPECTED_VECTOR("EFX-EMB-002",
-            "El vector no tiene la dimensión esperada",
+    UNEXPECTED_VECTOR("EFX-EMB-002", "El vector no tiene la dimensión esperada",
             "El modelo no devolvió el vector esperado",
             "Revisa el endpoint: la demo espera 1024 dimensiones"),
-
     /** No hay texto que vectorizar. */
-    EMPTY_EMBEDDING_TEXT("EFX-EMB-003",
-            "No hay texto para vectorizar",
+    EMPTY_EMBEDDING_TEXT("EFX-EMB-003", "No hay texto para vectorizar",
             "La consulta o la sinopsis no trae texto",
             "Escribe un texto antes de pedir el vector"),
-
     /** El lote no trajo un vector por cada texto. */
-    INCOMPLETE_EMBEDDING_BATCH("EFX-EMB-004",
-            "La inferencia no devolvió un vector por cada texto",
+    INCOMPLETE_EMBEDDING_BATCH("EFX-EMB-004", "La inferencia no devolvió un vector por cada texto",
             "El número de vectores del lote no es el de textos enviados",
             "Revisa el endpoint de inferencia y vuelve a intentar"),
+    /** El servidor TEI no respondió o devolvió un error. */
+    TEI_UNAVAILABLE("EFX-EMB-005", "No se pudo generar el vector con TEI",
+            "El servidor TEI no responde, agotó el tiempo de espera o devolvió un error",
+            "Revisa ELASTIFLIX_TEI_URL y comprueba que el contenedor de TEI esté en marcha"),
 
     /** La caja de búsqueda llegó vacía. */
     EMPTY_SEARCH_TEXT("EFX-SRCH-001",

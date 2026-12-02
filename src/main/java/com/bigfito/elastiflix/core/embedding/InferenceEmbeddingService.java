@@ -19,6 +19,7 @@ import co.elastic.clients.json.JsonpMappingException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,6 +28,11 @@ import org.springframework.stereotype.Component;
  * <p>Ese endpoint es de tipo {@code embedding}. Un {@code input_type} vacío no se envía.</p>
  */
 @Component
+@ConditionalOnProperty(
+        prefix = "elastiflix.embedding",
+        name = "provider",
+        havingValue = "eis",
+        matchIfMissing = true)
 public class InferenceEmbeddingService implements EmbeddingService {
 
     /** Textos por llamada a {@code _inference}. No es una propiedad: el diseño lo fijó en 16. */

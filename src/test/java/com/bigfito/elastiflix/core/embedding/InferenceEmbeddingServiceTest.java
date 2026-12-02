@@ -125,6 +125,46 @@ class InferenceEmbeddingServiceTest {
                 .isEqualTo(ErrorCode.UNEXPECTED_VECTOR);
     }
 
+    @Test
+    @DisplayName("embedDocuments envía las sinopsis en lotes de 16 con input_type=ingest y sin prefijo")
+    @SuppressWarnings("unchecked")
+    void shouldSplitDocumentsIntoBatchesOf16WithCalibratedSettings() throws Exception {
+        // given
+        ElasticsearchClient client = mock(ElasticsearchClient.class);
+        ElasticsearchInferenceClient inference = mock(ElasticsearchInferenceClient.class);
+        when(client.inference()).thenReturn(inference);
+        when(inference.inference(any(Function.class))).thenAnswer(invocation -> {
+            Function<InferenceRequest.Builder, ObjectBuilder<InferenceRequest>> fn = invocation.getArgument(0);
+            InferenceRequest req = fn.apply(new InferenceRequest.Builder()).build();
+            List<DenseEmbeddingResult> rows = new ArrayList<>();
+            for (int index = 0; index < req.input().size(); index++) {
+                rows.add(DenseEmbeddingResult.of(row -> row.embedding(modelVector())));
+            }
+            return InferenceResponse.of(response -> response.result(result -> result.embeddings(rows)));
+        });
+        InferenceEmbeddingService service = new InferenceEmbeddingService(
+                client, new ElastiflixProperties(null, null, null, null, null, null, null));
+        List<String> plots = new ArrayList<>();
+        for (int index = 0; index < 17; index++) {
+            plots.add("sinopsis-" + index);
+        }
+        ArgumentCaptor<Function<InferenceRequest.Builder, ObjectBuilder<InferenceRequest>>> captor =
+                ArgumentCaptor.forClass(Function.class);
+
+        // when
+        List<float[]> vectors = service.embedDocuments(plots);
+
+        // then
+        assertThat(vectors).hasSize(17);
+        verify(inference, org.mockito.Mockito.times(2)).inference(captor.capture());
+        InferenceRequest first = captor.getAllValues().get(0).apply(new InferenceRequest.Builder()).build();
+        InferenceRequest second = captor.getAllValues().get(1).apply(new InferenceRequest.Builder()).build();
+        assertThat(first.inputType()).isEqualTo("ingest");
+        assertThat(first.input()).hasSize(16).startsWith("sinopsis-0").endsWith("sinopsis-15");
+        assertThat(second.inputType()).isEqualTo("ingest");
+        assertThat(second.input()).containsExactly("sinopsis-16");
+    }
+
     /** Un vector válido de 1024 dimensiones: así falla solo el tamaño del lote. */
     private static List<Float> modelVector() {
         List<Float> values = new ArrayList<>(Collections.nCopies(1024, 0f));

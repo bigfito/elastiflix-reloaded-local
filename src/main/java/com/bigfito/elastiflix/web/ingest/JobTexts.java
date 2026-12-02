@@ -69,16 +69,17 @@ public record JobTexts(
      * Arma los textos del trabajo en el idioma pedido.
      *
      * @param job        vista del trabajo tal como la dio la carga, sin traducir
-     * @param alias      alias del catálogo
+     * @param limits     alias del catálogo y proveedor/modelo de embeddings
      * @param locale     idioma
      * @param messages   catálogo de mensajes
      * @param translator frases de la carga en el idioma pedido
      * @return textos listos para pintar
      */
     public static JobTexts of(
-            JobView job, String alias, Locale locale, UiMessages messages, IngestTranslator translator) {
+            JobView job, IngestLimits limits, Locale locale, UiMessages messages, IngestTranslator translator) {
         Writer writer = new Writer(job, locale, messages);
         boolean csv = "csv".equals(job.kind());
+        String alias = limits.alias();
         return new JobTexts(
                 writer.msg(csv ? "ingest.job.th.row" : "ingest.job.th.record"),
                 writer.number(job.fileCount()),
@@ -89,7 +90,7 @@ public record JobTexts(
                 writer.errorSummary(),
                 writer.msg("ingest.job.errorRange",
                         String.valueOf(job.errors().size()), writer.number(job.errorTotal())),
-                writer.importText(alias),
+                writer.importText(limits),
                 writer.progressText(alias),
                 writer.importLabel(),
                 csv ? writer.mappingNote() : "",
@@ -133,7 +134,8 @@ public record JobTexts(
                     counted(job.invalidRecords(), "ingest.job.count.record"));
         }
 
-        String importText(String alias) {
+        String importText(IngestLimits limits) {
+            String alias = limits.alias();
             if (INVALID.equals(job.status())) {
                 return msg("ingest.job.import.blocked");
             }
@@ -142,11 +144,19 @@ public record JobTexts(
                         ? "ingest.job.import.appended" : "ingest.job.import.appendStopped";
                 return msg(key, number(job.written()), counted(job.fileCount(), MOVIES), alias);
             }
+            return importPlanText(limits, alias);
+        }
+
+        private String importPlanText(IngestLimits limits, String alias) {
+            String vectorOrigin = limits.isEisEmbedding()
+                    ? msg("ingest.job.import.vectors.eis")
+                    : msg("ingest.job.import.vectors.tei", limits.modelLabel());
             return msg(append() ? "ingest.job.import.plan.append" : "ingest.job.import.plan",
                     counted(job.fileCount(), MOVIES),
                     counted(job.batches(), "ingest.job.count.batch"),
                     number(job.batchSize()),
-                    alias);
+                    alias,
+                    vectorOrigin);
         }
 
         String progressText(String alias) {

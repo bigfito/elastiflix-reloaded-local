@@ -1,6 +1,10 @@
 package com.bigfito.elastiflix.core.config;
 
+import java.time.Duration;
 import java.util.List;
+
+import com.bigfito.elastiflix.core.error.ConfigurationException;
+import com.bigfito.elastiflix.core.error.ErrorCode;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -38,8 +42,17 @@ class ElastiflixPropertiesTest {
             assertThat(properties.ingest().batchSize()).isEqualTo(100);
             assertThat(properties.poster().baseUrl()).isEqualTo("https://image.tmdb.org/t/p/w342");
             assertThat(properties.bootstrap().enabled()).isFalse();
+            assertThat(properties.embedding().provider()).isEqualTo("eis");
+            assertThat(properties.embedding().isEis()).isTrue();
+            assertThat(properties.embedding().isTei()).isFalse();
+            assertThat(properties.embedding().modelLabel()).isEqualTo("jina-embeddings-v5-omni-small");
             assertThat(properties.embedding().documentInputType()).isEqualTo("ingest");
             assertThat(properties.embedding().documentPrefix()).isEmpty();
+            assertThat(properties.embedding().tei().url()).isEqualTo("http://127.0.0.1:8085");
+            assertThat(properties.embedding().tei().queryInstruction())
+                    .isEqualTo(ElastiflixProperties.Tei.DEFAULT_QUERY_INSTRUCTION);
+            assertThat(properties.embedding().tei().connectTimeout()).isEqualTo(Duration.ofSeconds(5));
+            assertThat(properties.embedding().tei().responseTimeout()).isEqualTo(Duration.ofSeconds(30));
             assertThat(properties.elasticsearch().toString()).contains("apiKey=****").doesNotContain("test-key");
             assertThat(properties.toString()).doesNotContain("test-key");
         });
@@ -89,6 +102,42 @@ class ElastiflixPropertiesTest {
             ElastiflixProperties properties = context.getBean(ElastiflixProperties.class);
             assertThat(properties.index().alias()).isEqualTo("elastiflix-reloaded");
             assertThat(properties.inference().id()).isEqualTo(".jina-embeddings-v5-omni-small");
+        });
+    }
+
+    @Test
+    @DisplayName("un proveedor desconocido falla el enlace con EFX-CFG-005")
+    void shouldRejectUnknownEmbeddingProvider() {
+        // when / then
+        runner.withPropertyValues("elastiflix.embedding.provider=ollama").run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure())
+                    .rootCause()
+                    .isInstanceOf(ConfigurationException.class)
+                    .extracting(thrown -> ((ConfigurationException) thrown).errorCode())
+                    .isEqualTo(ErrorCode.INVALID_EMBEDDING_PROVIDER);
+        });
+    }
+
+    @Test
+    @DisplayName("una URL no http o un timeout no positivo en TEI fallan con EFX-CFG-006")
+    void shouldRejectInvalidTeiUrlOrTimeouts() {
+        // when / then
+        runner.withPropertyValues("elastiflix.embedding.tei.url=ftp://127.0.0.1:8085").run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure())
+                    .rootCause()
+                    .isInstanceOf(ConfigurationException.class)
+                    .extracting(thrown -> ((ConfigurationException) thrown).errorCode())
+                    .isEqualTo(ErrorCode.INVALID_TEI_CONFIG);
+        });
+        runner.withPropertyValues("elastiflix.embedding.tei.connect-timeout=0s").run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure())
+                    .rootCause()
+                    .isInstanceOf(ConfigurationException.class)
+                    .extracting(thrown -> ((ConfigurationException) thrown).errorCode())
+                    .isEqualTo(ErrorCode.INVALID_TEI_CONFIG);
         });
     }
 

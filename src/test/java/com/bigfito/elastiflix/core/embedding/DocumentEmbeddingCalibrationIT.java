@@ -16,6 +16,7 @@ import com.bigfito.elastiflix.core.model.Movie;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -39,33 +40,36 @@ class DocumentEmbeddingCalibrationIT {
 
     private final CatalogIndex catalog;
     private final ElastiflixProperties properties;
-    private final InferenceEmbeddingService embeddings;
+    private final ObjectProvider<InferenceEmbeddingService> embeddingsProvider;
 
     /**
      * Spring no inyecta el constructor de una prueba si no lleva {@code @Autowired}.
      *
-     * @param catalog    lectura del catálogo, con vectores
-     * @param properties alias configurado y combinación de documento elegida
-     * @param embeddings servicio que expone la calibración
+     * @param catalog            lectura del catálogo, con vectores
+     * @param properties         alias configurado y combinación de documento elegida
+     * @param embeddingsProvider proveedor perezoso para no fallar al enlazar el contexto con {@code tei}
      */
     @Autowired
     DocumentEmbeddingCalibrationIT(
-            CatalogIndex catalog, ElastiflixProperties properties, InferenceEmbeddingService embeddings) {
+            CatalogIndex catalog,
+            ElastiflixProperties properties,
+            ObjectProvider<InferenceEmbeddingService> embeddingsProvider) {
         this.catalog = catalog;
         this.properties = properties;
-        this.embeddings = embeddings;
+        this.embeddingsProvider = embeddingsProvider;
     }
 
     @Test
     @DisplayName("mide las seis combinaciones, deja la tabla en target y la configurada sirve")
     void shouldMeasureDocumentCombinations() throws IOException {
         // given
+        InferenceEmbeddingService embeddings = requireEis();
         Map<String, Movie> movies = moviesById();
 
         // when
         List<Measurement> measurements = new ArrayList<>();
         for (Attempt attempt : attempts()) {
-            measurements.add(measure(attempt, movies));
+            measurements.add(measure(embeddings, attempt, movies));
         }
         writeTable(measurements);
 
@@ -79,15 +83,24 @@ class DocumentEmbeddingCalibrationIT {
                 .allSatisfy(cosine -> assertThat(cosine).isGreaterThanOrEqualTo(USEFUL));
     }
 
-    private Measurement measure(Attempt attempt, Map<String, Movie> movies) {
+    private InferenceEmbeddingService requireEis() {
+        assumeTrue(properties.embedding().isEis(),
+                () -> "La calibración de documentos es exclusiva del proveedor eis; proveedor activo: "
+                        + properties.embedding().provider());
+        InferenceEmbeddingService service = embeddingsProvider.getIfAvailable();
+        assumeTrue(service != null, "InferenceEmbeddingService no está disponible en el contexto");
+        return service;
+    }
+
+    private Measurement measure(InferenceEmbeddingService embeddings, Attempt attempt, Map<String, Movie> movies) {
         List<Double> cosines = new ArrayList<>();
         for (String id : IDS) {
-            cosines.add(cosineOf(movies.get(id), attempt));
+            cosines.add(cosineOf(embeddings, movies.get(id), attempt));
         }
         return new Measurement(attempt, cosines);
     }
 
-    private double cosineOf(Movie movie, Attempt attempt) {
+    private static double cosineOf(InferenceEmbeddingService embeddings, Movie movie, Attempt attempt) {
         float[] generated = embeddings.embedForCalibration(movie.plot(), attempt.inputType(), attempt.prefix());
         return CosineSimilarity.between(generated, movie.plot1024());
     }

@@ -57,6 +57,7 @@ class EmbeddingServiceIT {
     @Test
     @DisplayName("la consulta del fixture queda a coseno 0.999 de vector_1024")
     void shouldMatchTheQueryFixture() {
+        requireEis();
         JsonNode root = JsonMapper.builder().build().readTree(QUERY.toFile());
 
         float[] generated = embeddings.embedQuery(root.get("text").asString());
@@ -68,6 +69,7 @@ class EmbeddingServiceIT {
     @Test
     @DisplayName("las cinco sinopsis quedan cerca de plot_1024, plot_512 y plot_256")
     void shouldMatchStoredDocumentVectors() {
+        requireEis();
         Map<String, Movie> movies = moviesById();
         List<String> plots = new ArrayList<>();
         for (String id : IDS) {
@@ -80,6 +82,12 @@ class EmbeddingServiceIT {
         for (int index = 0; index < IDS.size(); index++) {
             assertClose(movies.get(IDS.get(index)), generated.get(index));
         }
+    }
+
+    private void requireEis() {
+        assumeTrue(properties.embedding().isEis(),
+                () -> "EmbeddingServiceIT comprueba los vectores calibrados con eis; proveedor activo: "
+                        + properties.embedding().provider());
     }
 
     private static void assertClose(Movie movie, float[] generated) {

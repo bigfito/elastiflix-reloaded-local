@@ -24,6 +24,14 @@ elastiflix:
     alias: ${ELASTIFLIX_INDEX_ALIAS:elastiflix-reloaded}
   inference:
     id: ${ELASTIFLIX_INFERENCE_ID:.jina-embeddings-v5-omni-small}
+  embedding:
+    provider: ${ELASTIFLIX_EMBEDDING_PROVIDER:eis}
+    model-label: ${ELASTIFLIX_EMBEDDING_MODEL_LABEL:jina-embeddings-v5-omni-small}
+    tei:
+      url: ${ELASTIFLIX_TEI_URL:http://127.0.0.1:8085}
+      query-instruction: ${ELASTIFLIX_TEI_QUERY_INSTRUCTION:Given a web search query, retrieve relevant passages that answer the query}
+      connect-timeout: ${ELASTIFLIX_TEI_CONNECT_TIMEOUT:5s}
+      response-timeout: ${ELASTIFLIX_TEI_RESPONSE_TIMEOUT:30s}
   ingest:
     batch-size: ${ELASTIFLIX_INGEST_BATCH_SIZE:100}
   poster:
