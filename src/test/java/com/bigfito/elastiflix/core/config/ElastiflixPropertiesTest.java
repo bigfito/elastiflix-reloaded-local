@@ -53,9 +53,31 @@ class ElastiflixPropertiesTest {
                     .isEqualTo(ElastiflixProperties.Tei.DEFAULT_QUERY_INSTRUCTION);
             assertThat(properties.embedding().tei().connectTimeout()).isEqualTo(Duration.ofSeconds(5));
             assertThat(properties.embedding().tei().responseTimeout()).isEqualTo(Duration.ofSeconds(30));
+            assertThat(properties.elasticsearch().caCertificate()).isEmpty();
+            assertThat(properties.elasticsearch().hasCaCertificate()).isFalse();
             assertThat(properties.elasticsearch().toString()).contains("apiKey=****").doesNotContain("test-key");
             assertThat(properties.toString()).doesNotContain("test-key");
         });
+    }
+
+    @Test
+    @DisplayName("la API key sigue enmascarada cuando la ruta de la CA viene con espacios")
+    void shouldMaskTheApiKeyWhenTheCaCertificateIsPresent() {
+        // given
+        ElastiflixProperties.Elasticsearch configured = new ElastiflixProperties.Elasticsearch(
+                "https://127.0.0.1:9200", "test-key", "  E:\\certs con espacios\\ca.crt  ");
+        ElastiflixProperties.Elasticsearch blank = new ElastiflixProperties.Elasticsearch(
+                "http://127.0.0.1:9", "test-key", "   ");
+
+        // when
+        String printed = configured.toString();
+
+        // then
+        assertThat(configured.caCertificate()).isEqualTo("E:\\certs con espacios\\ca.crt");
+        assertThat(configured.hasCaCertificate()).isTrue();
+        assertThat(blank.caCertificate()).isEmpty();
+        assertThat(blank.hasCaCertificate()).isFalse();
+        assertThat(printed).contains("apiKey=****").doesNotContain("test-key");
     }
 
     @Test

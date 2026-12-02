@@ -27,16 +27,11 @@ import org.springframework.validation.annotation.Validated;
  * contextos de prueba que enlazan estas propiedades sin URL (el relleno de {@code null}) tienen que seguir
  * arrancando.</p>
  *
- * <p>Dos grupos no se leen desde Java, y se quedan a propósito:</p>
- * <ul>
- *   <li>{@code elasticsearch}: el cliente se arma con {@code spring.elasticsearch.*}, que el YAML deriva de
- *       estas dos propiedades. El grupo existe para que la configuración tipada tenga las dos propiedades y para
- *       que un log del bean vea la API key enmascarada ({@link Elasticsearch#toString()}).</li>
- *   <li>{@code bootstrap}: {@code CatalogBootstrapRunner} lo lee con {@code @ConditionalOnProperty}. El grupo
- *       documenta la propiedad y su valor por defecto.</li>
- * </ul>
+ * <p>{@code elasticsearch} documenta la URL, la API key y la CA. El cliente usa {@code spring.elasticsearch.*}
+ * para la URL y la clave; la CA, si viene, la aplica {@link ElasticsearchCaCertificate}. {@code bootstrap}
+ * lo lee {@code CatalogBootstrapRunner} con {@code @ConditionalOnProperty}.</p>
  *
- * @param elasticsearch URL y API key de Elasticsearch
+ * @param elasticsearch URL, API key y ruta opcional de la CA
  * @param index         nombre del alias del catálogo
  * @param inference     id del endpoint de embeddings de Elasticsearch
  * @param ingest        lote de escritura de la carga
@@ -59,7 +54,7 @@ public record ElastiflixProperties(
      * Rellena los grupos ausentes para que el contexto de prueba de core también arranque.
      */
     public ElastiflixProperties {
-        elasticsearch = elasticsearch == null ? new Elasticsearch("", "") : elasticsearch;
+        elasticsearch = elasticsearch == null ? new Elasticsearch("", "", "") : elasticsearch;
         index = index == null ? Index.fallback() : index;
         inference = inference == null ? Inference.fallback() : inference;
         ingest = ingest == null ? Ingest.fallback() : ingest;
@@ -69,12 +64,29 @@ public record ElastiflixProperties(
     }
 
     /**
-     * Dirección del proyecto y su API key. Pueden llegar vacías: el arranque las rechaza antes.
+     * Dirección del proyecto, su API key y la ruta opcional de la CA.
      *
-     * @param url    valor de {@code ELASTICSEARCH_URL}
-     * @param apiKey valor de {@code ELASTICSEARCH_API_KEY}
+     * @param url           valor de {@code ELASTICSEARCH_URL}
+     * @param apiKey        valor de {@code ELASTICSEARCH_API_KEY}
+     * @param caCertificate ruta PEM de {@code ELASTICSEARCH_CA_CERT}, o vacía
      */
-    public record Elasticsearch(String url, String apiKey) {
+    public record Elasticsearch(String url, String apiKey, String caCertificate) {
+
+        /**
+         * Trata una ruta ausente como vacía y le quita los espacios de los extremos.
+         */
+        public Elasticsearch {
+            caCertificate = caCertificate == null ? "" : caCertificate.strip();
+        }
+
+        /**
+         * Indica si hay una CA propia configurada.
+         *
+         * @return {@code true} cuando la ruta no está en blanco
+         */
+        public boolean hasCaCertificate() {
+            return !caCertificate.isBlank();
+        }
 
         /**
          * No incluye la API key. Un log de esta propiedad solo ve la máscara.

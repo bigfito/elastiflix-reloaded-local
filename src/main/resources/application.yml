@@ -20,6 +20,7 @@ elastiflix:
   elasticsearch:
     url: ${ELASTICSEARCH_URL:}
     api-key: ${ELASTICSEARCH_API_KEY:}
+    ca-certificate: ${ELASTICSEARCH_CA_CERT:}
   index:
     alias: ${ELASTIFLIX_INDEX_ALIAS:elastiflix-reloaded}
   inference:

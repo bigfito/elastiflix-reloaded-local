@@ -1,5 +1,6 @@
 org.springframework.boot.EnvironmentPostProcessor=\
 com.bigfito.elastiflix.core.config.ElasticsearchCredentialsEnvironmentPostProcessor,\
+com.bigfito.elastiflix.core.config.ElasticsearchCaEnvironmentPostProcessor,\
 com.bigfito.elastiflix.core.config.EmbeddingProviderEnvironmentPostProcessor
 
 org.springframework.boot.diagnostics.FailureAnalyzer=\

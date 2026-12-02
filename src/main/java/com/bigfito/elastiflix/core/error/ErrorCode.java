@@ -27,6 +27,10 @@ public enum ErrorCode {
     INVALID_TEI_CONFIG("EFX-CFG-006", "La configuración de TEI no es válida",
             "La URL de TEI no es http o https, o un tiempo de espera no es positivo",
             "Revisa ELASTIFLIX_TEI_URL y los tiempos de espera de TEI y vuelve a arrancar"),
+    /** La CA configurada no es un archivo PEM con certificados X.509. */
+    INVALID_CA_CERTIFICATE("EFX-CFG-007", "El certificado de la CA no se puede usar",
+            "ELASTICSEARCH_CA_CERT no apunta a un archivo PEM con al menos un certificado X.509",
+            "Revisa ELASTICSEARCH_CA_CERT y vuelve a arrancar"),
 
     /** No se pudo hablar con Elasticsearch. */
     ELASTICSEARCH_UNAVAILABLE("EFX-ES-001", "No se pudo conectar con Elasticsearch",
