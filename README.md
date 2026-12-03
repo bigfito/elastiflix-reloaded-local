@@ -53,7 +53,7 @@ modo y más abajo en otro. La aplicación también deja **cargar y validar** pel
 
 ## 📚 Contenido
 
-- [🗂️ Familia Elastiflix](#-familia-elastiflix)
+- [🗂️ Familia Elastiflix](#️-familia-elastiflix)
 - [✨ Qué puedes hacer](#-qué-puedes-hacer)
 - [🚀 Guía de inicio, de principio a fin](#-guía-de-inicio-de-principio-a-fin)
 - [🔎 Los tres modos de búsqueda](#-los-tres-modos-de-búsqueda)

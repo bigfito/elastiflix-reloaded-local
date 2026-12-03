@@ -53,7 +53,7 @@ generates the vector of each plot with Qwen3-Embedding-0.6B, served by TEI.
 
 ## 📚 Contents
 
-- [🗂️ Elastiflix family](#-elastiflix-family)
+- [🗂️ Elastiflix family](#️-elastiflix-family)
 - [✨ What you can do](#-what-you-can-do)
 - [🚀 Getting started, end to end](#-getting-started-end-to-end)
 - [🔎 The three search modes](#-the-three-search-modes)
