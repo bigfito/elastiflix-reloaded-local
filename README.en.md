@@ -179,12 +179,14 @@ Check that Elasticsearch answers with those details:
 ```bash
 set -a; . ./.env; set +a      # exports the .env variables to this terminal (only for the curl call)
 
-curl -sS --cacert "$ELASTICSEARCH_CA_CERT" \
+curl -sS --ssl-no-revoke --cacert "$ELASTICSEARCH_CA_CERT" \
   -H "Authorization: ApiKey $ELASTICSEARCH_API_KEY" "$ELASTICSEARCH_URL"
 ```
 
-It returns the cluster name and version. If you left `ELASTICSEARCH_CA_CERT` empty, drop `--cacert`. A certificate
-error means the CA is not the one that signed the cluster's certificate; a `401`, that the API key is not valid.
+It returns the cluster name and version. If you left `ELASTICSEARCH_CA_CERT` empty, drop `--cacert` and its value.
+On Windows, `--ssl-no-revoke` prevents Schannel error 60 when it cannot check revocation for a private CA; the CA is
+still validated. On other systems, if your `curl` does not recognize that option, drop it. A certificate error means
+the CA is not the one that signed the cluster's certificate; a `401`, that the API key is not valid.
 
 ### 5. Build and verify
 

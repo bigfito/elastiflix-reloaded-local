@@ -180,12 +180,14 @@ Comprueba que Elasticsearch responde con esos datos:
 ```bash
 set -a; . ./.env; set +a      # exporta las variables de .env a esta terminal (solo para el curl)
 
-curl -sS --cacert "$ELASTICSEARCH_CA_CERT" \
+curl -sS --ssl-no-revoke --cacert "$ELASTICSEARCH_CA_CERT" \
   -H "Authorization: ApiKey $ELASTICSEARCH_API_KEY" "$ELASTICSEARCH_URL"
 ```
 
-Devuelve el nombre del clúster y su versión. Si dejaste `ELASTICSEARCH_CA_CERT` vacía, quita `--cacert`. Un error de
-certificado indica que la CA no es la que firmó el certificado del clúster; un `401`, que la API key no es válida.
+Devuelve el nombre del clúster y su versión. Si dejaste `ELASTICSEARCH_CA_CERT` vacía, quita `--cacert` y su valor.
+En Windows, `--ssl-no-revoke` evita el error 60 de Schannel cuando no puede comprobar la revocación de una CA privada;
+la CA se sigue validando. En otros sistemas, si tu `curl` no reconoce esa opción, quítala. Un error de certificado
+indica que la CA no es la que firmó el certificado del clúster; un `401`, que la API key no es válida.
 
 ### 5. Compila y verifica
 
