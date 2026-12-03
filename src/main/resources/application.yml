@@ -1,11 +1,12 @@
 # Configuración de la demo, que corre en local: Elasticsearch autogestionado y TEI con Qwen3.
 # Los secretos llegan por .env o .env.local, nunca por este archivo.
 # La segunda importación tiene prioridad entre archivos; el entorno del proceso sigue por encima de ambas.
+# [.dotenv] los lee como Bash (DotenvPropertySourceLoader): las comillas que rodean un valor no forman parte de él.
 spring:
   config:
     import:
-      - optional:file:.env[.properties]
-      - optional:file:.env.local[.properties]
+      - optional:file:.env[.dotenv]
+      - optional:file:.env.local[.dotenv]
   elasticsearch:
     uris: ${elastiflix.elasticsearch.url}
     api-key: ${elastiflix.elasticsearch.api-key}

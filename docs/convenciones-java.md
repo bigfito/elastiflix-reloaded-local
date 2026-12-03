@@ -250,7 +250,7 @@ SLF4J con un `private static final Logger LOG` por clase.
   por dobles.
 - **Integración** (`*IT`, Failsafe, **perfil de Maven** `it`: `./mvnw verify -Pit`): contra el
   Elasticsearch local configurado en `.env` y con TEI en marcha. Todas usan `ElastiflixApplication` (`@SpringBootTest`) y el
-  `application.yml` de la aplicación, que importa `optional:file:.env[.properties]` desde la raíz del repo, donde
+  `application.yml` de la aplicación, que importa `optional:file:.env[.dotenv]` desde la raíz del repo, donde
   trabajan Maven, Surefire y Failsafe.
   - Las unitarias no necesitan `.env` ni red: JUnit puro o `ApplicationContextRunner`; las de web con
     contexto (`@WebMvcTest`) pasan URL y API key ficticias en `properties` y simulan las fachadas.

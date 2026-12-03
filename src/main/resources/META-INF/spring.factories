@@ -4,3 +4,6 @@ com.bigfito.elastiflix.core.config.ElasticsearchCaEnvironmentPostProcessor
 
 org.springframework.boot.diagnostics.FailureAnalyzer=\
 com.bigfito.elastiflix.core.config.ElasticsearchCredentialsFailureAnalyzer
+
+org.springframework.boot.env.PropertySourceLoader=\
+com.bigfito.elastiflix.core.config.DotenvPropertySourceLoader

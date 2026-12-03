@@ -167,7 +167,9 @@ ELASTICSEARCH_API_KEY=<your-api-key>
 ELASTICSEARCH_CA_CERT=<absolute-path-to-the-ca-pem>
 ```
 
-Everything else already has a default, including the TEI URL (see [Configuration](#️-configuration)). `.env` is in
+The application reads `.env` the way Bash does: put a value with spaces in quotes, and a Windows path in single
+quotes (`ELASTICSEARCH_CA_CERT='E:\my certificates\ca.crt'`); the quotes are not part of the value. Everything else
+already has a default, including the TEI URL (see [Configuration](#️-configuration)). `.env` is in
 `.gitignore`: it is never committed. To change something without editing `.env`, put it in `.env.local`, which is also
 in `.gitignore` and is read afterwards: its values win.
 

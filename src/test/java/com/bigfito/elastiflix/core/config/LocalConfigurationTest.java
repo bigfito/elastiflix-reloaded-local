@@ -1,11 +1,11 @@
 package com.bigfito.elastiflix.core.config;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Properties;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +14,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.FileSystemResource;
@@ -87,31 +88,52 @@ class LocalConfigurationTest {
     }
 
     @Test
+    @DisplayName(".env se lee como en Bash: las comillas que rodean un valor no llegan a la aplicación")
+    void shouldReadQuotedValuesWithoutTheirQuotes() throws IOException {
+        // given
+        write(".env", """
+                ELASTICSEARCH_URL=http://base.invalid
+                ELASTICSEARCH_API_KEY=base-test
+                ELASTIFLIX_TEI_QUERY_INSTRUCTION="Given a web search query, retrieve relevant passages"
+                export ELASTIFLIX_EMBEDDING_MODEL_LABEL='Mi modelo'   # comentario
+                test.config.source=base
+                """);
+
+        // when
+        Map<String, String> resolved = propertiesIn(tempDir,
+                "elastiflix.embedding.tei.query-instruction", "elastiflix.embedding.model-label");
+
+        // then
+        assertThat(resolved)
+                .containsEntry("elastiflix.embedding.tei.query-instruction",
+                        "Given a web search query, retrieve relevant passages")
+                .containsEntry("elastiflix.embedding.model-label", "Mi modelo");
+    }
+
+    @Test
     @DisplayName("la plantilla .env.example contiene todos los valores públicos y deja las credenciales vacías")
     void shouldProvideACompleteLocalExampleWithoutCredentials() throws IOException {
         // given
-        Properties example = new Properties();
-        try (Reader reader = Files.newBufferedReader(Path.of(".env.example"), StandardCharsets.UTF_8)) {
-            example.load(reader);
-        }
+        Resource template = new FileSystemResource(Path.of(".env.example"));
 
         // when
-        String url = example.getProperty("ELASTICSEARCH_URL");
+        EnumerablePropertySource<?> example =
+                (EnumerablePropertySource<?>) new DotenvPropertySourceLoader().load("example", template).getFirst();
 
         // then
-        assertThat(url).isEqualTo("https://localhost:9200");
-        assertThat(example.stringPropertyNames()).containsExactlyInAnyOrder(
+        assertThat(example.getProperty("ELASTICSEARCH_URL")).isEqualTo("https://localhost:9200");
+        assertThat(example.getPropertyNames()).containsExactlyInAnyOrder(
                 "ELASTICSEARCH_URL", "ELASTICSEARCH_API_KEY", "ELASTICSEARCH_CA_CERT",
                 "ELASTIFLIX_INDEX_ALIAS", "ELASTIFLIX_EMBEDDING_MODEL_LABEL", "ELASTIFLIX_TEI_URL",
                 "ELASTIFLIX_TEI_QUERY_INSTRUCTION", "ELASTIFLIX_TEI_CONNECT_TIMEOUT",
                 "ELASTIFLIX_TEI_RESPONSE_TIMEOUT", "ELASTIFLIX_INGEST_BATCH_SIZE",
                 "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT");
-        assertThat(example.getProperty("ELASTICSEARCH_API_KEY")).isEmpty();
-        assertThat(example.getProperty("ELASTICSEARCH_CA_CERT")).isEmpty();
+        assertThat(example.getProperty("ELASTICSEARCH_API_KEY")).isEqualTo("");
+        assertThat(example.getProperty("ELASTICSEARCH_CA_CERT")).isEqualTo("");
         assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
         assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
         assertThat(example.getProperty("ELASTIFLIX_TEI_QUERY_INSTRUCTION"))
-                .isEqualTo("\"Given a web search query, retrieve relevant passages that answer the query\"");
+                .isEqualTo("Given a web search query, retrieve relevant passages that answer the query");
         assertThat(example.getProperty("ELASTIFLIX_TEI_CONNECT_TIMEOUT")).isEqualTo("5s");
         assertThat(example.getProperty("ELASTIFLIX_TEI_RESPONSE_TIMEOUT")).isEqualTo("30s");
         assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8080");
@@ -121,14 +143,28 @@ class LocalConfigurationTest {
         Files.writeString(tempDir.resolve(name), content, StandardCharsets.UTF_8);
     }
 
+    private static Map<String, String> propertiesIn(Path directory, String... names) {
+        try (ConfigurableApplicationContext context = start(directory)) {
+            Map<String, String> values = new LinkedHashMap<>();
+            for (String name : names) {
+                values.put(name, context.getEnvironment().getProperty(name));
+            }
+            return values;
+        }
+    }
+
     private static ResolvedConfig runIn(Path directory, String... arguments) {
+        try (ConfigurableApplicationContext context = start(directory, arguments)) {
+            return resolved(context.getEnvironment());
+        }
+    }
+
+    private static ConfigurableApplicationContext start(Path directory, String... arguments) {
         SpringApplication application = new SpringApplication(EmptyConfiguration.class);
         application.setResourceLoader(new LocalFileResourceLoader(directory));
         application.setWebApplicationType(WebApplicationType.NONE);
         application.setLogStartupInfo(false);
-        try (ConfigurableApplicationContext context = application.run(arguments)) {
-            return resolved(context.getEnvironment());
-        }
+        return application.run(arguments);
     }
 
     private static ResolvedConfig resolved(Environment environment) {
