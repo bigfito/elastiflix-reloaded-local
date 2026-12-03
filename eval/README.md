@@ -111,12 +111,32 @@ reescribió en esa corrida y su tercera línea nombra el índice esperado. Solo 
 ./mvnw verify -Pit -Dit.test=RelevanceIT
 ```
 
-También corre con el resto de las pruebas de integración en `./mvnw verify -Pit`. Deja dos archivos en `target/eval/`:
+`RelevanceIT` también corre con el resto de las pruebas de integración en `./mvnw verify -Pit`. Deja dos archivos en
+`target/eval/`:
 
 - `report.md`: promedios por configuración, desglose por idioma y tipo de consulta, y la posición de la película
   buscada en cada consulta.
 - `pending.jsonl`: películas que aparecen en algún top 10 sin juicio, con su título, año y resumen. Para calificarlas,
   agrega cada `movie` con su calificación a `ratings` de su consulta en `judgments.jsonl` y vuelve a correr.
+
+### Medición por copia
+
+Cada copia del shard (primaria y réplica) construye su propio grafo HNSW, así que el k-NN aproximado puede
+cambiar según el nodo que responda. `CopySpreadIT` mide las 10 configuraciones en cada copia `STARTED` del índice
+concreto del alias, fijando la copia con `preference=_only_nodes:<nodo>` (en `_search` y en las dos cabeceras del
+`_msearch`). Full-text usa el cuerpo de `FullTextRequestBuilder` con tamaño 10; k-NN usa `VectorRequestBuilder` con
+`k = 100` y se queda con los 10 primeros; la híbrida usa `HybridRequestBuilder` con el mismo `preference` en las dos
+búsquedas, fusiona con `RrfFusion` y calcula las métricas con `RankMetrics`.
+
+No corre en un `./mvnw verify -Pit` normal. Después de reconstruir el catálogo:
+
+```bash
+./mvnw verify -Pit -Dit.test=CopySpreadIT -Deval.copies=true
+```
+
+Escribe `target/eval/copies.md` y `target/eval/copies.json`: las cuatro métricas por configuración y copia, la
+medición más baja y el mínimo que saldría de restarle 0.05 y redondear hacia abajo a 2 decimales. Para `bm25_*` y
+`knn_*` comprueba que `_rank_eval` coincida (< 0.001) con alguna de las copias. Solo lee.
 
 Si cambias el modelo, el mapping o una configuración y las métricas mejoran, sube los mínimos de `thresholds.json`:
 cada mínimo es la medición menos 0.05, redondeado hacia abajo a 2 decimales.
@@ -222,12 +242,32 @@ in that run and its third line names the expected index. It only reads: it never
 ./mvnw verify -Pit -Dit.test=RelevanceIT
 ```
 
-It also runs with the rest of the integration tests in `./mvnw verify -Pit`. It leaves two files in `target/eval/`:
+`RelevanceIT` also runs with the rest of the integration tests in `./mvnw verify -Pit`. It leaves two files in
+`target/eval/`:
 
 - `report.md`: averages per configuration, a breakdown by language and query kind, and the position of the movie sought
   for each query.
 - `pending.jsonl`: movies that appear in some top 10 without a judgment, with their title, year, and overview. To rate
   them, add each `movie` with its rating to its query's `ratings` in `judgments.jsonl` and run it again.
+
+### Measurement per copy
+
+Each shard copy (primary and replica) builds its own HNSW graph, so approximate k-NN can change with the node that
+answers. `CopySpreadIT` measures the 10 configurations on every `STARTED` copy of the alias's concrete index, pinning
+the copy with `preference=_only_nodes:<node>` (on `_search` and on both `_msearch` headers). Full-text uses the
+`FullTextRequestBuilder` body with size 10; k-NN uses `VectorRequestBuilder` with `k = 100` and keeps the top 10; hybrid
+uses `HybridRequestBuilder` with the same `preference` on both searches, fuses with `RrfFusion`, and scores with
+`RankMetrics`.
+
+It does not run in a normal `./mvnw verify -Pit`. After rebuilding the catalog:
+
+```bash
+./mvnw verify -Pit -Dit.test=CopySpreadIT -Deval.copies=true
+```
+
+It writes `target/eval/copies.md` and `target/eval/copies.json`: the four metrics per configuration and copy, the lowest
+measurement, and the minimum that results from subtracting 0.05 and rounding down to 2 decimals. For `bm25_*` and
+`knn_*` it checks that `_rank_eval` matches (< 0.001) one of the copies. It only reads.
 
 If you change the model, the mapping, or a configuration and the metrics improve, raise the minimums in
 `thresholds.json`: each minimum is the measurement minus 0.05, rounded down to 2 decimals. If they drop on purpose, explain the change in the commit. The minimums leave a margin because k-NN

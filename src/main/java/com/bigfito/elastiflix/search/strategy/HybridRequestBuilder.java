@@ -43,12 +43,28 @@ public class HybridRequestBuilder {
      * @return la petición {@code _msearch}
      */
     public MsearchRequest build(String alias, SearchQuery query, float[] vector, int size) {
-        String chosen = "elastiflix-" + UUID.randomUUID();
-        SearchRequest words = words(alias, query, chosen, size);
-        SearchRequest nearest = vectors.build(alias, query, vector, chosen, size);
+        return build(alias, query, vector, "elastiflix-" + UUID.randomUUID(), size);
+    }
+
+    /**
+     * Las dos búsquedas fijadas a la misma copia del índice.
+     *
+     * <p>La aplicación sigue generando un {@code preference} nuevo. Quien mide por copia pasa
+     * {@code _only_nodes:<nodo>} para que las dos partes lean esa copia y ninguna otra.</p>
+     *
+     * @param alias      nombre configurado del catálogo
+     * @param query      consulta ya validada
+     * @param vector     vector de consulta, ya recortado
+     * @param preference valor compartido por las dos búsquedas; no se sustituye
+     * @param size       {@code size} de las dos búsquedas
+     * @return la petición {@code _msearch}
+     */
+    public MsearchRequest build(String alias, SearchQuery query, float[] vector, String preference, int size) {
+        SearchRequest words = words(alias, query, preference, size);
+        SearchRequest nearest = vectors.build(alias, query, vector, preference, size);
         return MsearchRequest.of(request -> request.searches(
-                item(alias, chosen, words),
-                item(alias, chosen, nearest)));
+                item(alias, preference, words),
+                item(alias, preference, nearest)));
     }
 
     private SearchRequest words(String alias, SearchQuery query, String preference, int size) {

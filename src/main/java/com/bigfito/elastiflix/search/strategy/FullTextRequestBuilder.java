@@ -39,6 +39,22 @@ public class FullTextRequestBuilder {
     }
 
     /**
+     * La misma consulta léxica, de un tamaño fijo y atada a una copia del índice.
+     *
+     * <p>No lleva página ni agregaciones: sirve para leer el orden de los primeros resultados. La búsqueda de la
+     * aplicación sigue usando {@link #build(String, SearchQuery)}.</p>
+     *
+     * @param alias      nombre configurado del catálogo
+     * @param query      consulta ya validada
+     * @param preference copia, por ejemplo {@code _only_nodes:es02}; {@code null} no fija ninguna
+     * @param size       cuántos documentos devolver
+     * @return petición de {@code _search}
+     */
+    public SearchRequest build(String alias, SearchQuery query, String preference, int size) {
+        return SearchRequest.of(request -> pin(ranked(request, alias, query, size), preference));
+    }
+
+    /**
      * Conteo de la misma consulta, sin página ni agregaciones.
      *
      * @param alias nombre configurado del catálogo
@@ -57,6 +73,22 @@ public class FullTextRequestBuilder {
                 .trackTotalHits(track -> track.enabled(true))
                 .source(SearchSource.withoutVectors())
                 .query(lexical.withFilters(query));
+    }
+
+    private SearchRequest.Builder ranked(SearchRequest.Builder request, String alias, SearchQuery query, int size) {
+        return request
+                .index(alias)
+                .from(0)
+                .size(size)
+                .source(SearchSource.withoutVectors())
+                .query(lexical.withFilters(query));
+    }
+
+    private static SearchRequest.Builder pin(SearchRequest.Builder request, String preference) {
+        if (preference != null) {
+            request.preference(preference);
+        }
+        return request;
     }
 
     private static SearchRequest.Builder aggregations(SearchRequest.Builder request) {

@@ -27,6 +27,8 @@
         <archunit.version>1.5.1</archunit.version>
         <!-- Versión estable del plugin; Spring Boot no la gestiona. -->
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
+        <!-- Vacío: CopySpreadIT se omite. -Deval.copies=true la ejecuta. -->
+        <eval.copies></eval.copies>
     </properties>
 
     <!-- Un solo módulo. Las partes core, search, ingest y web son paquetes de
@@ -225,6 +227,10 @@
                             <includes>
                                 <include>**/*IT.java</include>
                             </includes>
+                            <!-- -Deval.copies=true llega a la JVM de Failsafe; sin ella CopySpreadIT se omite. -->
+                            <systemPropertyVariables>
+                                <eval.copies>${eval.copies}</eval.copies>
+                            </systemPropertyVariables>
                         </configuration>
                     </plugin>
                 </plugins>
