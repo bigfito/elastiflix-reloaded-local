@@ -319,12 +319,14 @@ sin cuantización): la única diferencia es el número de dimensiones. **Precisi
 |---|---|---|---|---|---|
 | `plot_256` | 11 de 40 (28 %) | 24 | 29 | 0.484 | 0.447 |
 | `plot_512` | 16 de 40 (40 %) | 28 | 30 | 0.571 | 0.524 |
-| `plot_1024` | 14 de 40 (35 %) | 27 | 32 | 0.528 | 0.507 |
+| `plot_1024` | 14 de 40 (35 %) | 27 | 32 | 0.528 | 0.507–0.509 |
 
-> Medición del 2 dic 2026 con Qwen3-Embedding-0.6B, Elasticsearch 9.5.7 local y el catálogo actual de `data/`. Aquí
-> 512 dimensiones queda por encima de 1024. 599 pares (consulta, película) del top 10 de Qwen3 todavía no tienen
-> juicio y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Aun así, en este harness queda
-> claramente por debajo del modelo anterior (ver [eval/README.md](eval/README.md)).
+> Medición del 2 dic 2026 con Qwen3-Embedding-0.6B, Elasticsearch 9.5.7 local y el índice vigente
+> `elastiflix-reloaded-20261203-024733`. Cada copia del índice tiene su propio grafo HNSW: cuando la primaria y la
+> réplica difieren al redondear a tres decimales, se muestra el rango menor–mayor. Aquí 512 dimensiones queda por
+> encima de 1024. 760 pares (consulta, película) de algún top 10 de las 10 configuraciones todavía no tienen juicio
+> y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Aun así, en este harness queda claramente
+> por debajo del modelo anterior (ver [eval/README.md](eval/README.md)).
 
 Las consultas se envían a TEI con la instrucción
 `Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:` delante del texto
@@ -354,25 +356,25 @@ mejores películas quedaron arriba.
 
 | Configuración | Total | es · trama | en · trama | es · título | en · título |
 |---|---|---|---|---|---|
-| `knn_plot_1024` | **0.507** | **0.491** | 0.625 | **0.079** | 0.629 |
-| `rrf_title_knn256` (por defecto) | 0.306 | 0.257 | 0.265 | 0.015 | **0.867** |
-| `rrf_plot_knn1024` | 0.482 | 0.345 | **0.686** | 0.034 | 0.726 |
+| `knn_plot_1024` | **0.507–0.509** | **0.491** | 0.625 | **0.079–0.091** | 0.629–0.630 |
+| `rrf_title_knn256` (por defecto) | 0.305 | 0.254 | 0.265 | 0.015 | **0.867–0.868** |
+| `rrf_plot_knn1024` | 0.482 | 0.345 | **0.686** | 0.034 | 0.726–0.728 |
 
-Medición del harness (`RelevanceIT`) con Qwen3-Embedding-0.6B sobre el catálogo actual de `data/`
-(`elastiflix-reloaded-20261202-232935`). Las configuraciones `bm25_*` y `knn_*` se evalúan con `_rank_eval`, y las
+Medición del 2 dic 2026 con `RelevanceIT` y `CopySpreadIT`, con Qwen3-Embedding-0.6B sobre el índice vigente
+`elastiflix-reloaded-20261203-024733`. Las configuraciones `bm25_*` y `knn_*` se evalúan con `_rank_eval`, y las
 `rrf_*` con el mismo `_msearch` de dos búsquedas y la fusión `RrfFusion` de la aplicación.
 
-- **La vectorial es la mejor en total.** `knn_plot_1024` llega a 0.507 (`knn_plot_512` queda entre 0.480 y 0.501 según
-  la réplica del índice, y llegó a 0.524 en el estudio de viabilidad). Encuentra la película por su trama en los dos
-  idiomas (0.491 en español y 0.625 en inglés), pero casi nunca un título en español (0.079).
-- **La híbrida por defecto sirve para buscar por título en inglés** (0.867), pero queda en 0.306 en total.
+- **La vectorial de 512 dimensiones es la mejor en total:** `knn_plot_512` llega a 0.524, por encima de
+  `knn_plot_1024` (0.507–0.509). Esta última encuentra la película por su trama en los dos idiomas (0.491 en español
+  y 0.625 en inglés), pero casi nunca un título en español (0.079–0.091).
+- **La híbrida por defecto sirve para buscar por título en inglés** (0.867–0.868), pero queda en 0.305 en total.
   `rrf_plot_knn1024`, que mezcla la sinopsis, llega a 0.482 y es la mejor con tramas en inglés (0.686).
 - **BM25 sobre el título solo sirve para buscar por título en inglés**; en total queda en 0.116. `bm25_plot` queda en
-  0.304: las sinopsis están en inglés.
+  0.303–0.304: las sinopsis están en inglés.
 - **Límites de esta medición.** 760 pares (consulta, película) que aparecen en algún top 10 de las 10 configuraciones
   aún no tienen juicio (`target/eval/pending.jsonl`): si alguna de esas películas es correcta, la medición la cuenta
-  como no relevante. Los mínimos de `eval/thresholds.json` salen de la medición más baja entre las copias de
-  `elastiflix-reloaded-20261202-232935` y `elastiflix-reloaded-20261203-024733`, menos 0.05 y redondeada hacia abajo.
+  como no relevante. Como dato histórico, los mínimos actuales de `eval/thresholds.json` se fijaron con la peor copia
+  de `elastiflix-reloaded-20261202-232935` y `elastiflix-reloaded-20261203-024733`, menos 0.05 y redondeada hacia abajo.
 
 ## 🎛️ Resultados, filtros y paginación
 

@@ -58,7 +58,8 @@ class AboutPageTest {
                 .andExpect(content().string(containsString("Carga de datos")))
                 .andExpect(content().string(containsString("El catálogo")))
                 .andExpect(content().string(containsString(
-                        "con Qwen3-Embedding-0.6B (servido por TEI) sobre el catálogo de 6 899 películas")))
+                        "con Qwen3-Embedding-0.6B (servido por TEI) sobre el índice "
+                                + "elastiflix-reloaded-20261203-024733, con 6 899 películas")))
                 .andExpect(content().string(containsString("Ninguna de las 6 899 películas del catálogo de")))
                 .andExpect(content().string(containsString(
                         "el filtro se mantiene para los catálogos que cargue un usuario")))
@@ -67,6 +68,10 @@ class AboutPageTest {
                 .andExpect(content().string(containsString("0.484")))
                 .andExpect(content().string(containsString("0.571")))
                 .andExpect(content().string(containsString("0.528")))
+                .andExpect(content().string(containsString("0.507–0.509")))
+                .andExpect(content().string(containsString("elastiflix-reloaded-20261203-024733")))
+                .andExpect(content().string(containsString("760 pares de consulta y película")))
+                .andExpect(content().string(containsString("cada copia tiene su propio grafo HNSW")))
                 .andExpect(content().string(containsString("Créditos")))
                 .andExpect(content().string(containsString(CatalogTexts.TMDB)))
                 .andExpect(content().string(containsString(CatalogTexts.TMDB_ES)))
@@ -179,6 +184,10 @@ class AboutPageTest {
                 .andExpect(content().string(containsString("How relevance is scored: BM25")))
                 .andExpect(content().string(containsString("Measured precision by dimension")))
                 .andExpect(content().string(containsString("11 of 40 (28%)")))
+                .andExpect(content().string(containsString("0.507–0.509")))
+                .andExpect(content().string(containsString("elastiflix-reloaded-20261203-024733")))
+                .andExpect(content().string(containsString("760 query–movie pairs")))
+                .andExpect(content().string(containsString("each copy has its own HNSW graph")))
                 .andExpect(content().string(containsString("Results and filters")))
                 .andExpect(content().string(containsString("When there are no results")))
                 .andExpect(content().string(containsString("Loading data")))

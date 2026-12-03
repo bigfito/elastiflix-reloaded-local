@@ -42,29 +42,41 @@ nDCG usa la calificación completa. Una película sin calificar cuenta como no r
 
 Corrida de `CopySpreadIT` el 2026-12-02 sobre el catálogo reconstruido `elastiflix-reloaded-20261203-024733`
 (Elasticsearch 9.5.7 local, las 40 consultas, 6 899 películas y Qwen3-Embedding-0.6B servido por TEI). Cada cifra es
-el rango entre la primaria (`es01`) y la réplica (`es03`); si coinciden, se muestra un solo valor. Las `bm25_*` y
-`knn_*` se calcularon con `RankMetrics` sobre la lista de esa copia, y las `rrf_*` con `_msearch`, `RrfFusion` y
-`RankMetrics`.
+el rango entre la primaria (`es01`) y la réplica (`es03`); si coinciden al redondear a tres decimales, se muestra un
+solo valor. Cada copia tiene su propio grafo HNSW. Las `bm25_*` y `knn_*` se calcularon con `RankMetrics` sobre la
+lista de esa copia, y las `rrf_*` con `_msearch`, `RrfFusion` y `RankMetrics`.
 
-| Configuración | MRR@10 | P@10 | Recall@10 | nDCG@10 |
+| Configuración | MRR@10 | P@10 | Recall@10 | nDCG@10 | Correcta 1.º | Top 5 | Top 10 |
+|---|---|---|---|---|---|---|---|
+| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 | 5 | 5 | 5 |
+| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.118 | 5 | 5 | 5 |
+| `bm25_plot` | 0.330–0.331 | 0.065 | 0.403 | 0.303–0.304 | 10 | 17 | 19 |
+| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 | 11 | 24 | 29 |
+| `knn_plot_512` | 0.571 | 0.103 | 0.664 | 0.524 | 16 | 28 | 30 |
+| `knn_plot_1024` | 0.528 | 0.110–0.113 | 0.700–0.703 | 0.507–0.509 | 14 | 27 | 32 |
+| `rrf_title_knn256` | 0.304 | 0.078 | 0.491 | 0.305 | 7 | 16 | 22 |
+| `rrf_title_knn1024` | 0.322–0.334 | 0.085 | 0.539 | 0.341–0.346 | 7–8 | 17 | 26 |
+| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450 | 15 | 24 | 29 |
+| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 | 17 | 24 | 30 |
+
+nDCG@10 por tipo de consulta:
+
+| Configuración | es · trama (15) | en · trama (15) | es · título (5) | en · título (5) |
 |---|---|---|---|---|
-| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 |
-| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.118 |
-| `bm25_plot` | 0.330–0.331 | 0.065 | 0.403 | 0.303–0.304 |
-| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 |
-| `knn_plot_512` | 0.571 | 0.103 | 0.664 | 0.524 |
-| `knn_plot_1024` | 0.528 | 0.110–0.113 | 0.700–0.703 | 0.507–0.509 |
-| `rrf_title_knn256` | 0.304 | 0.078 | 0.491 | 0.305 |
-| `rrf_title_knn1024` | 0.322–0.334 | 0.085 | 0.539 | 0.341–0.346 |
-| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450 |
-| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 |
-
-nDCG@10 por grupo (es · trama / en · trama / es · título / en · título): `knn_plot_1024` 0.491 / 0.625 / 0.079 /
-0.629; `rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.686 / 0.034 / 0.726.
+| `bm25_title` | 0.000 | 0.002 | 0.000 | 0.921 |
+| `bm25_multi_match` | 0.007 | 0.000 | 0.000 | 0.921 |
+| `bm25_plot` | 0.000 | 0.595 | 0.000 | 0.641–0.642 |
+| `knn_plot_256` | 0.448 | 0.514 | 0.017 | 0.673 |
+| `knn_plot_512` | 0.511 | 0.647 | 0.038 | 0.680 |
+| `knn_plot_1024` | 0.491 | 0.625 | 0.079–0.091 | 0.629–0.630 |
+| `rrf_title_knn256` | 0.254 | 0.265 | 0.015 | 0.867–0.868 |
+| `rrf_title_knn1024` | 0.276 | 0.337–0.338 | 0.039 | 0.852–0.888 |
+| `rrf_plot_knn256` | 0.272 | 0.665–0.666 | 0.006 | 0.781 |
+| `rrf_plot_knn1024` | 0.345 | 0.686 | 0.034 | 0.726–0.728 |
 
 - **Juicios pendientes.** 760 pares (consulta, película) de algún top 10 de las 10 configuraciones todavía no tienen
-  juicio y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Califícalos con `pending.jsonl` (ver
-  «Cómo correrlo»).
+  juicio y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Es el contenido de `pending.jsonl`
+  de la corrida de `RelevanceIT` de esta misma fecha. Califícalos con ese archivo (ver «Cómo correrlo»).
 - **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4, con
   jina-embeddings-v5-omni-small en Elasticsearch Serverless, dio 0.745 de nDCG@10 en `knn_plot_1024`.
 - **Mínimos.** Los de `thresholds.json` son la medición más baja entre las dos copias de
@@ -202,27 +214,41 @@ full rating. An unrated movie counts as not relevant.
 
 `CopySpreadIT` run on 2026-12-02 over the rebuilt catalog `elastiflix-reloaded-20261203-024733` (local Elasticsearch
 9.5.7, the 40 queries, 6,899 movies, and Qwen3-Embedding-0.6B served by TEI). Each figure is the range between the
-primary (`es01`) and the replica (`es03`); a single value means the copies agreed. `bm25_*` and `knn_*` were scored
-with `RankMetrics` on that copy's list, and `rrf_*` with `_msearch`, `RrfFusion`, and `RankMetrics`.
+primary (`es01`) and the replica (`es03`); a single value means the copies agreed after rounding to three decimals.
+Each copy has its own HNSW graph. `bm25_*` and `knn_*` were scored with `RankMetrics` on that copy's list, and `rrf_*`
+with `_msearch`, `RrfFusion`, and `RankMetrics`.
 
-| Configuration | MRR@10 | P@10 | Recall@10 | nDCG@10 |
+| Configuration | MRR@10 | P@10 | Recall@10 | nDCG@10 | Correct 1st | Top 5 | Top 10 |
+|---|---|---|---|---|---|---|---|
+| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 | 5 | 5 | 5 |
+| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.118 | 5 | 5 | 5 |
+| `bm25_plot` | 0.330–0.331 | 0.065 | 0.403 | 0.303–0.304 | 10 | 17 | 19 |
+| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 | 11 | 24 | 29 |
+| `knn_plot_512` | 0.571 | 0.103 | 0.664 | 0.524 | 16 | 28 | 30 |
+| `knn_plot_1024` | 0.528 | 0.110–0.113 | 0.700–0.703 | 0.507–0.509 | 14 | 27 | 32 |
+| `rrf_title_knn256` | 0.304 | 0.078 | 0.491 | 0.305 | 7 | 16 | 22 |
+| `rrf_title_knn1024` | 0.322–0.334 | 0.085 | 0.539 | 0.341–0.346 | 7–8 | 17 | 26 |
+| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450 | 15 | 24 | 29 |
+| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 | 17 | 24 | 30 |
+
+nDCG@10 by query type:
+
+| Configuration | es · plot (15) | en · plot (15) | es · title (5) | en · title (5) |
 |---|---|---|---|---|
-| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 |
-| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.118 |
-| `bm25_plot` | 0.330–0.331 | 0.065 | 0.403 | 0.303–0.304 |
-| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 |
-| `knn_plot_512` | 0.571 | 0.103 | 0.664 | 0.524 |
-| `knn_plot_1024` | 0.528 | 0.110–0.113 | 0.700–0.703 | 0.507–0.509 |
-| `rrf_title_knn256` | 0.304 | 0.078 | 0.491 | 0.305 |
-| `rrf_title_knn1024` | 0.322–0.334 | 0.085 | 0.539 | 0.341–0.346 |
-| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450 |
-| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 |
-
-nDCG@10 by group (es · plot / en · plot / es · title / en · title): `knn_plot_1024` 0.491 / 0.625 / 0.079 / 0.629;
-`rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.686 / 0.034 / 0.726.
+| `bm25_title` | 0.000 | 0.002 | 0.000 | 0.921 |
+| `bm25_multi_match` | 0.007 | 0.000 | 0.000 | 0.921 |
+| `bm25_plot` | 0.000 | 0.595 | 0.000 | 0.641–0.642 |
+| `knn_plot_256` | 0.448 | 0.514 | 0.017 | 0.673 |
+| `knn_plot_512` | 0.511 | 0.647 | 0.038 | 0.680 |
+| `knn_plot_1024` | 0.491 | 0.625 | 0.079–0.091 | 0.629–0.630 |
+| `rrf_title_knn256` | 0.254 | 0.265 | 0.015 | 0.867–0.868 |
+| `rrf_title_knn1024` | 0.276 | 0.337–0.338 | 0.039 | 0.852–0.888 |
+| `rrf_plot_knn256` | 0.272 | 0.665–0.666 | 0.006 | 0.781 |
+| `rrf_plot_knn1024` | 0.345 | 0.686 | 0.034 | 0.726–0.728 |
 
 - **Pending judgments.** 760 (query, movie) pairs in some top 10 across the 10 configurations have no judgment yet and
-  count as not relevant, so Qwen3 may be somewhat under-measured. Rate them with `pending.jsonl` (see «How to run it»).
+  count as not relevant, so Qwen3 may be somewhat under-measured. This is the `pending.jsonl` content from the
+  `RelevanceIT` run on the same date. Rate those pairs with that file (see «How to run it»).
 - **Against the previous model.** On this harness Qwen3 is clearly below it: the M4 measurement of quality round 4,
   with the previous model, gave an nDCG@10 of 0.745 for `knn_plot_1024`.
 - **Minimums.** The ones in `thresholds.json` are the lowest measurement across both copies of
