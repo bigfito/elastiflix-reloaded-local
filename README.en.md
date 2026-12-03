@@ -353,21 +353,22 @@ means the best movies ended up at the top.
 |---|---|---|---|---|---|
 | `knn_plot_1024` | **0.507** | **0.491** | 0.625 | **0.079** | 0.629 |
 | `rrf_title_knn256` (default) | 0.306 | 0.257 | 0.265 | 0.015 | **0.867** |
-| `rrf_plot_knn1024` | 0.481 | 0.345 | **0.683** | 0.034 | 0.726 |
+| `rrf_plot_knn1024` | 0.482 | 0.345 | **0.686** | 0.034 | 0.726 |
 
-Measured on 2 Dec 2026 with Qwen3-Embedding-0.6B, on the current `data/` catalog. The `rrf_*` configurations were
-measured with RRF computed outside Elasticsearch, the way the app does it.
+Measured by the harness (`RelevanceIT`) with Qwen3-Embedding-0.6B on the current `data/` catalog
+(`elastiflix-reloaded-20261202-232935`). The `bm25_*` and `knn_*` configurations are evaluated with `_rank_eval`, and
+the `rrf_*` ones with the app's own two-search `_msearch` and `RrfFusion`.
 
-- **Vector search is the best overall.** `knn_plot_512` reaches 0.524 and `knn_plot_1024` 0.507. It finds the movie by
-  its plot in both languages (0.491 in Spanish and 0.625 in English), but hardly ever a title in Spanish (0.079).
+- **Vector search is the best overall.** `knn_plot_1024` reaches 0.507 (`knn_plot_512` ranges between 0.480 and 0.501
+  depending on the index replica, and reached 0.524 in the feasibility study). It finds the movie by its plot in both
+  languages (0.491 in Spanish and 0.625 in English), but hardly ever a title in Spanish (0.079).
 - **The default hybrid is useful for searching by title in English** (0.867), but stays at 0.306 overall.
-  `rrf_plot_knn1024`, which mixes the plot, reaches 0.481 and is the best with English plot queries (0.683).
-- **BM25 on the title is only useful for searching by title in English**; overall it stays at 0.115. `bm25_plot`
+  `rrf_plot_knn1024`, which mixes the plot, reaches 0.482 and is the best with English plot queries (0.686).
+- **BM25 on the title is only useful for searching by title in English**; overall it stays at 0.116. `bm25_plot`
   stays at 0.304: plots are in English.
-- **Limits of this measurement.** The 599 unjudged pairs come from Qwen3's top 10: if any of those movies is correct,
-  the measurement counts it as a miss. Also, the repository's harness (`RelevanceIT`) still evaluates the `rrf_*`
-  configurations with `_rank_eval` on the lexical part only; computing the hybrid metrics there in Java is pending
-  work. The minimums in `eval/thresholds.json` are this measurement minus 0.05.
+- **Limits of this measurement.** 760 (query, movie) pairs appearing in some top 10 across the 10 configurations still
+  have no judgment (`target/eval/pending.jsonl`): if any of those movies is correct, the measurement counts it as not
+  relevant. The minimums in `eval/thresholds.json` come from the feasibility study minus 0.05.
 
 ## 🎛️ Results, filters, and pagination
 
@@ -520,7 +521,7 @@ then `.env.local`, if it exists; whatever you put in `.env.local` wins. `.env.ex
 |---|---|---|
 | `./mvnw verify` | Unit and architecture (ArchUnit) tests, Checkstyle, and PMD | Nothing else |
 | `./mvnw verify -Pit` | The above plus the integration tests and the smoke test | `.env` with the local cluster, and TEI running |
-| `./mvnw verify -Pit -Dit.test=RelevanceIT` | Only the [relevance harness](eval/README.md#-relevance-harness): `_rank_eval` of the 10 configurations against `eval/judgments.jsonl`, with the minimums in `eval/thresholds.json` as the gate | `.env`, TEI running, and the reference catalog |
+| `./mvnw verify -Pit -Dit.test=RelevanceIT` | Only the [relevance harness](eval/README.md#-relevance-harness): evaluates the 10 configurations against `eval/judgments.jsonl` (`_rank_eval` for full-text and vector; `_msearch` + `RrfFusion` for hybrids, plus the cross-check), with the minimums in `eval/thresholds.json` as the gate | `.env`, TEI running, and the reference catalog |
 | `npm test` in `src/test/browser` | Tests of the pages' JavaScript with Playwright | The running app and Node.js; see [its README](src/test/browser/README.md) (in Spanish) |
 
 - `./mvnw verify` also loads the 14 parts of `data/` through the validator (`ShippedCatalogValidationTest`): they must

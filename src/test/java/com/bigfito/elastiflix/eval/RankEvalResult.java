@@ -7,10 +7,11 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Respuesta de {@code _rank_eval} para una métrica: el promedio y el detalle de cada consulta.
+ * Resultado de una métrica (de {@code _rank_eval} o calculado en Java con {@link RankMetrics}): el promedio
+ * y el detalle de cada consulta.
  *
  * @param score   promedio de la métrica sobre todas las consultas
- * @param queries detalle por id de consulta, en el orden de la respuesta
+ * @param queries detalle por id de consulta, en el orden de evaluación
  */
 public record RankEvalResult(double score, Map<String, QueryScore> queries) {
 

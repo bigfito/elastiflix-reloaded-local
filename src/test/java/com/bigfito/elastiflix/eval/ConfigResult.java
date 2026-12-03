@@ -9,7 +9,7 @@ import java.util.function.Predicate;
  * Las cuatro métricas de una configuración.
  *
  * @param config  configuración evaluada
- * @param metrics resultado de {@code _rank_eval} por métrica
+ * @param metrics resultado por métrica (de {@code _rank_eval} o calculado en Java con {@link RankMetrics})
  */
 public record ConfigResult(EvalConfig config, Map<Metric, RankEvalResult> metrics) {
 

@@ -2,9 +2,9 @@
 
 **Español** · [English](#-relevance-harness)
 
-Mide con [`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) qué tan bien
-ordena cada modo de búsqueda un conjunto fijo de consultas con juicios graduados, y falla si alguna métrica baja de su
-mínimo.
+Mide qué tan bien ordena cada modo de búsqueda un conjunto fijo de consultas con juicios graduados —con
+[`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) en full-text y vectorial,
+y con `RrfFusion` y las mismas métricas en Java en la híbrida— y falla si alguna métrica baja de su mínimo.
 
 ## Qué compara
 
@@ -19,9 +19,12 @@ mínimo.
 
 Todas usan los valores por defecto de la página de Inicio (`OR`, `k = 100`, `num_candidates = 200`). Las peticiones
 salen de los **mismos armadores que usa la aplicación** y el vector de cada consulta del mismo TEI con
-Qwen3-Embedding-0.6B, así que el harness mide lo que la aplicación envía. Excepción: las configuraciones `rrf_*` todavía
-se evalúan con `_rank_eval` solo sobre su parte léxica, porque la aplicación fusiona las dos listas en Java y
-`_rank_eval` evalúa una sola búsqueda. Calcular sus métricas híbridas en Java está pendiente.
+Qwen3-Embedding-0.6B, así que el harness mide exactamente lo que la aplicación ejecuta: las configuraciones `bm25_*` y
+`knn_*` se evalúan con `_rank_eval`, y las híbridas (`rrf_*`) lanzan el mismo `_msearch` de dos búsquedas (`k = 100`
+cada una con `HybridRequestBuilder`), fusionan ambas listas con `RrfFusion` y calculan las cuatro métricas en Java
+(`RankMetrics`) con la misma definición que `_rank_eval`. En cada corrida, una prueba cruzada verifica que el cálculo
+en Java coincida con `_rank_eval` sobre `bm25_title` y `knn_plot_1024` (diferencia < 0.001 por configuración y por
+consulta).
 
 ## Métricas
 
@@ -37,32 +40,37 @@ nDCG usa la calificación completa. Una película sin calificar cuenta como no r
 
 ## Medición actual · Qwen3-Embedding-0.6B
 
-Estudio de viabilidad del 2 dic 2026: Elasticsearch 9.5.7 local, las mismas 40 consultas, 6 899 películas y
-Qwen3-Embedding-0.6B servido por TEI. Las configuraciones `rrf_*` se midieron con RRF calculado del lado del cliente,
-como lo hace la aplicación. La última columna cuenta en cuántas de las 40 consultas la película buscada quedó primera,
+Corrida del harness (`RelevanceIT`) sobre el catálogo de referencia `elastiflix-reloaded-20261202-232935`
+(Elasticsearch 9.5.7 local, las 40 consultas, 6 899 películas y Qwen3-Embedding-0.6B servido por TEI). Las
+configuraciones `bm25_*` y `knn_*` se midieron con `_rank_eval`, y las `rrf_*` con `_msearch`, `RrfFusion` y
+`RankMetrics` en Java. La última columna cuenta en cuántas de las 40 consultas la película buscada quedó primera,
 entre las 5 primeras y entre las 10 primeras.
 
-| Configuración | MRR@10 | nDCG@10 | 1.er lugar / top 5 / top 10 |
-|---|---|---|---|
-| `bm25_title` | 0.125 | 0.115 | 5 / 5 / 5 |
-| `bm25_multi_match` | 0.125 | 0.117 | 5 / 5 / 5 |
-| `bm25_plot` | 0.331 | 0.304 | 10 / 17 / 19 |
-| `knn_plot_256` | 0.484 | 0.447 | 11 / 24 / 29 |
-| `knn_plot_512` | 0.571 | 0.524 | 16 / 28 / 30 |
-| `knn_plot_1024` | 0.528 | 0.507 | 14 / 27 / 32 |
-| `rrf_title_knn256` | 0.305 | 0.306 | 7 / 16 / 22 |
-| `rrf_title_knn1024` | 0.322 | 0.340 | 7 / 17 / 26 |
-| `rrf_plot_knn256` | 0.496 | 0.449 | 15 / 24 / 29 |
-| `rrf_plot_knn1024` | 0.520 | 0.481 | 17 / 24 / 30 |
+| Configuración | MRR@10 | P@10 | Recall@10 | nDCG@10 | 1.er lugar / top 5 / top 10 |
+|---|---|---|---|---|---|
+| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 | 5 / 5 / 5 |
+| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.117 | 5 / 5 / 5 |
+| `bm25_plot` | 0.330 | 0.065 | 0.403 | 0.304 | 10 / 17 / 19 |
+| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 | 11 / 24 / 29 |
+| `knn_plot_512` | 0.521 | 0.098 | 0.639 | 0.501 | 15 / 27 / 29 |
+| `knn_plot_1024` | 0.528 | 0.110 | 0.700 | 0.507 | 14 / 27 / 32 |
+| `rrf_title_knn256` | 0.305 | 0.078 | 0.491 | 0.306 | 7 / 16 / 22 |
+| `rrf_title_knn1024` | 0.318 | 0.085 | 0.539 | 0.338 | 7 / 17 / 26 |
+| `rrf_plot_knn256` | 0.495 | 0.095 | 0.619 | 0.452 | 15 / 25 / 29 |
+| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 | 17 / 24 / 30 |
 
 nDCG@10 por grupo (es · trama / en · trama / es · título / en · título): `knn_plot_1024` 0.491 / 0.625 / 0.079 /
-0.629; `rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.683 / 0.034 / 0.726.
+0.629; `rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.686 / 0.034 / 0.726.
 
-- **Juicios pendientes.** 599 pares (consulta, película) del top 10 de Qwen3 todavía no tienen juicio y cuentan como no
-  relevantes, así que Qwen3 puede estar algo submedido. Califícalos con `pending.jsonl` (ver «Cómo correrlo»).
+- **Juicios pendientes.** 760 pares (consulta, película) de algún top 10 de las 10 configuraciones todavía no tienen
+  juicio y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Califícalos con `pending.jsonl` (ver
+  «Cómo correrlo»).
 - **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4, con
   jina-embeddings-v5-omni-small en Elasticsearch Serverless, dio 0.745 de nDCG@10 en `knn_plot_1024`.
-- **Mínimos.** Los de `thresholds.json` son esta medición menos 0.05, redondeados hacia abajo a 2 decimales.
+- **Mínimos.** Los de `thresholds.json` provienen del estudio de viabilidad del 2 dic 2026 menos 0.05, redondeados hacia
+  abajo a 2 decimales; ese margen absorbe la variación del grafo HNSW aproximado entre reconstrucciones del índice y
+  copias de shard (por ejemplo, `knn_plot_512` dio 0.571 / 0.524 en el índice del estudio y oscila entre 0.521 / 0.480 y
+  0.546 / 0.501 según la réplica consultada en `elastiflix-reloaded-20261202-232935`).
 - **Criterio.** Desde la ronda 4, un cambio se acepta según las configuraciones `knn_*` y `rrf_title_knn*`;
   `bm25_plot` y `rrf_plot_*` solo se informan, porque las consultas de trama se escribieron con el vocabulario de las
   sinopsis que la ronda quitó (D-08, R-14 en [`data-quality/BITACORA.md`](../data-quality/BITACORA.md)).
@@ -121,8 +129,9 @@ reconstruir el índice, una película al borde puede moverse un lugar.
 
 [Español](#-harness-de-relevancia) · **English**
 
-It uses [`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) to measure how
-well each search mode ranks a fixed set of queries with graded judgments, and it fails if any metric drops below its
+It measures how well each search mode ranks a fixed set of queries with graded judgments—using
+[`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) for full-text and vector
+search, and `RrfFusion` with the same metrics in Java for hybrid search—and it fails if any metric drops below its
 minimum.
 
 ## What it compares
@@ -137,10 +146,12 @@ minimum.
 | `rrf_plot_knn256` · `rrf_plot_knn1024` | Hybrid RRF: `match` on `plot` plus k-NN |
 
 They all use the Home page defaults (`OR`, `k = 100`, `num_candidates = 200`). The requests come from **the same
-builders the app uses**, and each query vector from the same TEI with Qwen3-Embedding-0.6B, so the harness measures what
-the app sends. Exception: the `rrf_*` configurations are still evaluated with `_rank_eval` on their lexical part only,
-because the app fuses the two lists in Java and `_rank_eval` evaluates a single search. Computing their hybrid metrics
-in Java is pending work.
+builders the app uses**, and each query vector from the same TEI with Qwen3-Embedding-0.6B, so the harness measures
+exactly what the app runs: the `bm25_*` and `knn_*` configurations are evaluated with `_rank_eval`, while the hybrid
+ones (`rrf_*`) send the same two-search `_msearch` (`k = 100` each via `HybridRequestBuilder`), fuse both lists with
+`RrfFusion`, and compute the four metrics in Java (`RankMetrics`) with the same definition as `_rank_eval`. On every
+run, a cross-check test verifies that the Java computation matches `_rank_eval` on `bm25_title` and `knn_plot_1024`
+(difference < 0.001 per configuration and per query).
 
 ## Metrics
 
@@ -156,32 +167,35 @@ full rating. An unrated movie counts as not relevant.
 
 ## Current measurement · Qwen3-Embedding-0.6B
 
-Feasibility study of 2 Dec 2026: local Elasticsearch 9.5.7, the same 40 queries, 6,899 movies, and
-Qwen3-Embedding-0.6B served by TEI. The `rrf_*` configurations were measured with RRF computed client-side, the way the
-app does it. The last column counts in how many of the 40 queries the movie sought ranked first, in the top 5, and in
-the top 10.
+Harness run (`RelevanceIT`) on the reference catalog `elastiflix-reloaded-20261202-232935` (local Elasticsearch 9.5.7,
+the 40 queries, 6,899 movies, and Qwen3-Embedding-0.6B served by TEI). The `bm25_*` and `knn_*` configurations were
+measured with `_rank_eval`, and the `rrf_*` ones with `_msearch`, `RrfFusion`, and `RankMetrics` in Java. The last
+column counts in how many of the 40 queries the movie sought ranked first, in the top 5, and in the top 10.
 
-| Configuration | MRR@10 | nDCG@10 | 1st / top 5 / top 10 |
-|---|---|---|---|
-| `bm25_title` | 0.125 | 0.115 | 5 / 5 / 5 |
-| `bm25_multi_match` | 0.125 | 0.117 | 5 / 5 / 5 |
-| `bm25_plot` | 0.331 | 0.304 | 10 / 17 / 19 |
-| `knn_plot_256` | 0.484 | 0.447 | 11 / 24 / 29 |
-| `knn_plot_512` | 0.571 | 0.524 | 16 / 28 / 30 |
-| `knn_plot_1024` | 0.528 | 0.507 | 14 / 27 / 32 |
-| `rrf_title_knn256` | 0.305 | 0.306 | 7 / 16 / 22 |
-| `rrf_title_knn1024` | 0.322 | 0.340 | 7 / 17 / 26 |
-| `rrf_plot_knn256` | 0.496 | 0.449 | 15 / 24 / 29 |
-| `rrf_plot_knn1024` | 0.520 | 0.481 | 17 / 24 / 30 |
+| Configuration | MRR@10 | P@10 | Recall@10 | nDCG@10 | 1st / top 5 / top 10 |
+|---|---|---|---|---|---|
+| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 | 5 / 5 / 5 |
+| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.117 | 5 / 5 / 5 |
+| `bm25_plot` | 0.330 | 0.065 | 0.403 | 0.304 | 10 / 17 / 19 |
+| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 | 11 / 24 / 29 |
+| `knn_plot_512` | 0.521 | 0.098 | 0.639 | 0.501 | 15 / 27 / 29 |
+| `knn_plot_1024` | 0.528 | 0.110 | 0.700 | 0.507 | 14 / 27 / 32 |
+| `rrf_title_knn256` | 0.305 | 0.078 | 0.491 | 0.306 | 7 / 16 / 22 |
+| `rrf_title_knn1024` | 0.318 | 0.085 | 0.539 | 0.338 | 7 / 17 / 26 |
+| `rrf_plot_knn256` | 0.495 | 0.095 | 0.619 | 0.452 | 15 / 25 / 29 |
+| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 | 17 / 24 / 30 |
 
 nDCG@10 by group (es · plot / en · plot / es · title / en · title): `knn_plot_1024` 0.491 / 0.625 / 0.079 / 0.629;
-`rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.683 / 0.034 / 0.726.
+`rrf_title_knn256` 0.257 / 0.265 / 0.015 / 0.867; `rrf_plot_knn1024` 0.345 / 0.686 / 0.034 / 0.726.
 
-- **Pending judgments.** 599 (query, movie) pairs in Qwen3's top 10 have no judgment yet and count as not relevant, so
-  Qwen3 may be somewhat under-measured. Rate them with `pending.jsonl` (see «How to run it»).
+- **Pending judgments.** 760 (query, movie) pairs in some top 10 across the 10 configurations have no judgment yet and
+  count as not relevant, so Qwen3 may be somewhat under-measured. Rate them with `pending.jsonl` (see «How to run it»).
 - **Against the previous model.** On this harness Qwen3 is clearly below it: the M4 measurement of quality round 4,
   with the previous model, gave an nDCG@10 of 0.745 for `knn_plot_1024`.
-- **Minimums.** The ones in `thresholds.json` are this measurement minus 0.05, rounded down to 2 decimals.
+- **Minimums.** The ones in `thresholds.json` come from the 2 Dec 2026 feasibility study minus 0.05, rounded down to
+  2 decimals; that margin absorbs approximate HNSW graph variation across index rebuilds and shard copies (for instance,
+  `knn_plot_512` scored 0.571 / 0.524 on the study's index and ranges between 0.521 / 0.480 and 0.546 / 0.501 depending
+  on the shard replica hit in `elastiflix-reloaded-20261202-232935`).
 - **Criterion.** Since quality round 4, a change is accepted on the `knn_*` and `rrf_title_knn*` configurations;
   `bm25_plot` and `rrf_plot_*` are only reported, because the plot queries were written with the vocabulary of the
   plots the round removed (D-08, R-14 in [`data-quality/BITACORA.md`](../data-quality/BITACORA.md), in Spanish).
