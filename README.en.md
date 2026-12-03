@@ -102,7 +102,7 @@ Elasticsearch, and you will have run a search in each mode.
 | 🐳 **Docker** with an NVIDIA GPU, or CPU only | Running TEI with the Qwen3-Embedding-0.6B model. A GPU is faster; without one it works the same |
 | 🗄️ **A local Elasticsearch 9.x** | Storing the catalog and searching. Tested with 9.5.7, `basic` license, TLS with its own CA, and an API key. It is managed outside this repository |
 | 🌐 A browser | Using the app |
-| 🟢 Node.js 20 or later *(optional)* | Only for the browser tests |
+| 🟢 Node.js 20 or later *(optional)* | For Playwright tests and screenshot regeneration |
 
 ### 2. Gather your Elasticsearch details
 
@@ -525,7 +525,9 @@ then `.env.local`, if it exists; whatever you put in `.env.local` wins. `.env.ex
 | `./mvnw verify` | Unit and architecture (ArchUnit) tests, Checkstyle, and PMD | Nothing else |
 | `./mvnw verify -Pit` | The above plus the integration tests and the smoke test | `.env` with the local cluster, and TEI running |
 | `./mvnw verify -Pit -Dit.test=RelevanceIT` | Only the [relevance harness](eval/README.md#-relevance-harness): evaluates the 10 configurations against `eval/judgments.jsonl` (`_rank_eval` for full-text and vector; `_msearch` + `RrfFusion` for hybrids, plus the cross-check), with the minimums in `eval/thresholds.json` as the gate | `.env`, TEI running, and the reference catalog |
+| `./mvnw verify -Pit -Dit.test=CopySpreadIT -Deval.copies=true` | Measures the 10 configurations separately on every index copy; writes `target/eval/copies.md`, `copies.json`, and `positions.md`. Run it after reloading the catalog; without `-Deval.copies=true` it is skipped | `.env`, TEI running, and the reference catalog; see [Measurement per copy](eval/README.md#measurement-per-copy) |
 | `npm test` in `src/test/browser` | Tests of the pages' JavaScript with Playwright | The running app and Node.js; see [its README](src/test/browser/README.md) (in Spanish) |
+| `npm run capturas` in `src/test/browser` | Regenerates the 22 screenshots in `docs/capturas/`; validates files without importing them and fills the single-record form without saving it | App with the reference catalog, TEI, and Node.js; see [Capturas](src/test/browser/README.md#capturas) (in Spanish) |
 
 - `./mvnw verify` also loads the 14 parts of `data/` through the validator (`ShippedCatalogValidationTest`): they must
   pass with no errors and no warnings, so a new load rule that warns about `data/` breaks the build.
@@ -548,6 +550,7 @@ then `.env.local`, if it exists; whatever you put in `.env.local` wins. `.env.ex
 | TEI is slow to answer the first time | It is downloading and loading the model | Wait until `/health` answers `200`; follow the progress with `docker compose -f compose.tei.yml logs -f` |
 | Doesn't start, with `EFX-CFG-006` | `ELASTIFLIX_TEI_URL` or one of the TEI timeouts is not valid | Fix the value in `.env` or `.env.local` |
 | Load rejected with `EFX-IMP-004` | The catalog name is a concrete index, not an alias | Turn it into an alias (step 9) |
+| `RelevanceIT` or `VectorSearchIT` fail after reloading the catalog | Reloading builds new HNSW graphs, with a different graph in each index copy; approximate metrics and positions can change | Run `./mvnw verify -Pit -Dit.test=CopySpreadIT -Deval.copies=true`; inspect `target/eval/copies.md`, `copies.json`, and `positions.md`, then recalibrate expectations from that evidence following [Measurement per copy](eval/README.md#measurement-per-copy). Do not lower minimums to hide a regression |
 | `Port 8080 was already in use` | Another process uses the port | Use `SERVER_PORT=8090` |
 | IntelliJ: `ClassNotFoundException` on startup | Incomplete incremental build after `./mvnw clean` | **Build › Rebuild Project** |
 | Commands fail on Windows | `cmd` or PowerShell don't understand `./mvnw`, `set -a`, or `cp` | Use **Git Bash** |
@@ -597,8 +600,8 @@ elastiflix-reloaded-local/
 │   ├── 📥 ingest/                          validation · JSON/CSV readers · import
 │   └── 🌐 web/                             controllers and 5 Thymeleaf pages in Spanish and English
 ├── 🖼️  src/main/resources/                  application.yml · templates · static files · ES/EN messages
-├── 🧪 src/test/                            java/ (same packages) · resources/ · browser/ (Playwright)
-├── 🎯 eval/                                queries, judgments, and minimums of the relevance harness
+├── 🧪 src/test/                            java/ (same packages) · resources/ · browser/ (Playwright tests and screenshots)
+├── 🎯 eval/                                relevance queries, judgments, minimums, and measurement per copy
 ├── 🎞️  data/                               full 6,899-movie catalog in 7 parts (.json and .csv)
 ├── 🧼 data-quality/                       catalog quality round 4: source of each plot, changes, reports
 ├── 🗄️  elasticsearch/                       index mapping and sample movies (.json and .csv)
