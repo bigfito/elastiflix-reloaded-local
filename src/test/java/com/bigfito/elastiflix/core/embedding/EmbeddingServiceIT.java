@@ -1,11 +1,13 @@
 package com.bigfito.elastiflix.core.embedding;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.bigfito.elastiflix.core.catalog.CatalogIndex;
+import com.bigfito.elastiflix.core.client.MovieJsonMapper;
 import com.bigfito.elastiflix.core.config.ElastiflixProperties;
 import com.bigfito.elastiflix.core.model.Movie;
 
@@ -13,6 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -27,6 +31,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class EmbeddingServiceIT {
 
     private static final String QUERY = "un barco de lujo choca con un iceberg en su viaje inaugural";
+    private static final Path QUERY_FIXTURE = Path.of(
+            "elasticsearch", "fixtures", "query-vector-titanic.json");
     private static final int DIMENSIONS = 1024;
     private static final List<String> IDS = List.of("597", "27205", "10681", "345887", "134");
     private static final double QUERY_COSINE = 0.999;
@@ -54,13 +60,14 @@ class EmbeddingServiceIT {
     }
 
     @Test
-    @DisplayName("la misma consulta da dos veces un vector de 1024 a coseno 0.999")
+    @DisplayName("la consulta es estable y reproduce el vector Qwen3 del fixture")
     void shouldReturnAStableQueryVector() {
         float[] first = embeddings.embedQuery(QUERY);
         float[] second = embeddings.embedQuery(QUERY);
 
         assertThat(first).hasSize(DIMENSIONS);
         assertThat(CosineSimilarity.between(first, second)).isGreaterThanOrEqualTo(QUERY_COSINE);
+        assertThat(CosineSimilarity.between(first, fixtureQueryVector())).isGreaterThanOrEqualTo(QUERY_COSINE);
     }
 
     @Test
@@ -78,6 +85,16 @@ class EmbeddingServiceIT {
         for (int index = 0; index < IDS.size(); index++) {
             assertClose(movies.get(IDS.get(index)), generated.get(index));
         }
+    }
+
+    private static float[] fixtureQueryVector() {
+        JsonMapper mapper = MovieJsonMapper.create();
+        JsonNode values = mapper.readTree(QUERY_FIXTURE.toFile()).get("vector_1024");
+        float[] vector = new float[values.size()];
+        for (int index = 0; index < values.size(); index++) {
+            vector[index] = values.get(index).floatValue();
+        }
+        return vector;
     }
 
     private static void assertClose(Movie movie, float[] generated) {
