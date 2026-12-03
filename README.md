@@ -53,17 +53,17 @@ modo y más abajo en otro. La aplicación también deja **cargar y validar** pel
 
 ## 📚 Contenido
 
-- [🗂️ Familia Elastiflix](#-familia-elastiflix)
+- [🗂️ Familia Elastiflix](#️-familia-elastiflix)
 - [✨ Qué puedes hacer](#-qué-puedes-hacer)
 - [🚀 Guía de inicio, de principio a fin](#-guía-de-inicio-de-principio-a-fin)
 - [🔎 Los tres modos de búsqueda](#-los-tres-modos-de-búsqueda)
-- [🎛️ Resultados, filtros y paginación](#-resultados-filtros-y-paginación)
+- [🎛️ Resultados, filtros y paginación](#️-resultados-filtros-y-paginación)
 - [📥 Carga de datos](#-carga-de-datos)
 - [🧼 Procedencia del catálogo](#-procedencia-del-catálogo)
-- [⚙️ Configuración](#-configuración)
+- [⚙️ Configuración](#️-configuración)
 - [🧪 Pruebas](#-pruebas)
 - [🩺 Solución de problemas](#-solución-de-problemas)
-- [🏗️ Arquitectura](#-arquitectura)
+- [🏗️ Arquitectura](#️-arquitectura)
 - [📁 Estructura del repositorio](#-estructura-del-repositorio)
 - [🧰 Stack](#-stack)
 - [✅ Calidad de código](#-calidad-de-código)
@@ -169,7 +169,7 @@ ELASTICSEARCH_CA_CERT=<ruta-absoluta-al-pem-de-la-ca>
 
 La aplicación lee `.env` como lo lee Bash: si un valor tiene espacios, ponlo entre comillas, y una ruta de Windows,
 entre comillas simples (`ELASTICSEARCH_CA_CERT='E:\mis certificados\ca.crt'`); las comillas no forman parte del
-valor. El resto ya trae valores por defecto, incluida la URL de TEI (ver [Configuración](#-configuración)). `.env` está en
+valor. El resto ya trae valores por defecto, incluida la URL de TEI (ver [Configuración](#️-configuración)). `.env` está en
 `.gitignore`: nunca se sube al repositorio. Si quieres cambiar algo sin tocar `.env`, ponlo en `.env.local`, que
 también está en `.gitignore` y se lee después: sus valores ganan.
 
