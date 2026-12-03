@@ -103,11 +103,17 @@ class LocalConfigurationTest {
         assertThat(example.stringPropertyNames()).containsExactlyInAnyOrder(
                 "ELASTICSEARCH_URL", "ELASTICSEARCH_API_KEY", "ELASTICSEARCH_CA_CERT",
                 "ELASTIFLIX_INDEX_ALIAS", "ELASTIFLIX_EMBEDDING_MODEL_LABEL", "ELASTIFLIX_TEI_URL",
-                "ELASTIFLIX_INGEST_BATCH_SIZE", "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT");
+                "ELASTIFLIX_TEI_QUERY_INSTRUCTION", "ELASTIFLIX_TEI_CONNECT_TIMEOUT",
+                "ELASTIFLIX_TEI_RESPONSE_TIMEOUT", "ELASTIFLIX_INGEST_BATCH_SIZE",
+                "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT");
         assertThat(example.getProperty("ELASTICSEARCH_API_KEY")).isEmpty();
         assertThat(example.getProperty("ELASTICSEARCH_CA_CERT")).isEmpty();
         assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
         assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
+        assertThat(example.getProperty("ELASTIFLIX_TEI_QUERY_INSTRUCTION"))
+                .isEqualTo("Given a web search query, retrieve relevant passages that answer the query");
+        assertThat(example.getProperty("ELASTIFLIX_TEI_CONNECT_TIMEOUT")).isEqualTo("5s");
+        assertThat(example.getProperty("ELASTIFLIX_TEI_RESPONSE_TIMEOUT")).isEqualTo("30s");
         assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8080");
     }
 
