@@ -25,11 +25,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Las tres filas vectoriales de la tabla de verificación, contra el catálogo real.
  *
- * <p>Solo lee. No crea ni borra índices. No escribe el vector. Afirma la posición medida sobre
- * 6 899 películas, con {@code k = 100} y {@code num_candidates = 200}. La medición vigente es del 2026-12-02,
- * sobre el índice local reconstruido con mapping estricto. Los vectores los genera de nuevo el servicio
- * de inferencia en cada carga y el k-NN es aproximado, así que una película al borde puede moverse un lugar tras
- * reconstruir el índice. No se afloja el criterio en el código. Si el conteo cambió, la prueba se omite.</p>
+ * <p>Solo lee. No crea ni borra índices. No escribe el vector. Afirma el rango medido sobre 6 899 películas,
+ * con {@code k = 100} y {@code num_candidates = 200}. El rango sale de cuatro lecturas (primaria y réplica de
+ * {@code elastiflix-reloaded-20261202-232935} y de {@code elastiflix-reloaded-20261203-024733}), fijando cada
+ * copia con {@code preference=_only_nodes}. {@code 0} sigue significando fuera de los 100 y no se mezcla con una
+ * posición. Para recalcularlo, corre {@code CopySpreadIT} con {@code -Deval.copies=true} y lee
+ * {@code target/eval/positions.md}. Si el conteo cambió, la prueba se omite.</p>
  */
 @SpringBootTest
 class VectorSearchIT {
@@ -57,16 +58,16 @@ class VectorSearchIT {
         this.properties = properties;
     }
 
-    @ParameterizedTest(name = "{1} en {2}.º / {3}.º / {4}.º")
+    @ParameterizedTest(name = "{1} en {2}–{3} / {4}–{5} / {6}–{7}")
     @MethodSource("rows")
-    @DisplayName("la película queda en la posición medida")
-    void shouldFindTheMovieAtTheMeasuredRank(
-            String text, String movieId, int rank256, int rank512, int rank1024) {
+    @DisplayName("la película queda dentro del rango medido")
+    void shouldFindTheMovieInsideTheMeasuredRange(
+            String text, String movieId, int min256, int max256, int min512, int max512, int min1024, int max1024) {
         requireCatalog();
 
-        assertThat(rank(text, VectorField.PLOT_256, movieId)).isEqualTo(rank256);
-        assertThat(rank(text, VectorField.PLOT_512, movieId)).isEqualTo(rank512);
-        assertThat(rank(text, VectorField.PLOT_1024, movieId)).isEqualTo(rank1024);
+        assertThat(rank(text, VectorField.PLOT_256, movieId)).isBetween(min256, max256);
+        assertThat(rank(text, VectorField.PLOT_512, movieId)).isBetween(min512, max512);
+        assertThat(rank(text, VectorField.PLOT_1024, movieId)).isBetween(min1024, max1024);
     }
 
     @Test
@@ -113,10 +114,10 @@ class VectorSearchIT {
     private static Stream<Arguments> rows() {
         return Stream.of(
                 Arguments.of(
-                        "un barco de lujo choca con un iceberg en su viaje inaugural", "597", 85, 48, 38),
+                        "un barco de lujo choca con un iceberg en su viaje inaugural", "597", 81, 85, 47, 48, 38, 38),
                 Arguments.of(
                         "un joven náufrago comparte un bote salvavidas con un tigre de Bengala en medio del océano",
-                        "87827", 0, 0, 0),
-                Arguments.of("un robot solitario que limpia la Tierra", "10681", 6, 2, 5));
+                        "87827", 0, 0, 0, 0, 0, 0),
+                Arguments.of("un robot solitario que limpia la Tierra", "10681", 6, 6, 2, 2, 5, 5));
     }
 }
