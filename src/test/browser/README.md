@@ -1,7 +1,7 @@
 # Pruebas de navegador
 
 Prueban el JavaScript de las páginas (`src/main/resources/static/js/*.js`) en Chromium con Playwright, contra la
-aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 20 o más y un navegador.
+aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 22 o más y un navegador.
 
 ## Cómo correrlas
 

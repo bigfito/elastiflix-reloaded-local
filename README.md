@@ -102,7 +102,7 @@ local, y habrás hecho una búsqueda en cada modo.
 | 🐳 **Docker** con GPU NVIDIA, o solo CPU | Correr TEI con el modelo Qwen3-Embedding-0.6B. Con GPU es más rápido; sin GPU funciona igual |
 | 🗄️ **Un Elasticsearch 9.x local** | Guardar el catálogo y buscar. Probado con 9.5.7, licencia `basic`, TLS con CA propia y API key. Se administra fuera de este repositorio |
 | 🌐 Un navegador | Usar la aplicación |
-| 🟢 Node.js 20 o más *(opcional)* | Para las pruebas y la regeneración de capturas con Playwright |
+| 🟢 Node.js 22 o más *(opcional)* | Para las pruebas y la regeneración de capturas con Playwright |
 
 ### 2. Reúne los datos de tu Elasticsearch
 
