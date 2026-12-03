@@ -251,7 +251,7 @@ On **Home**, try:
 | Mode | Type | What to expect |
 |---|---|---|
 | Full-text | `titanic` | A keyword match on the title |
-| Vector | `a ship that sinks in the ocean` | Titanic second, even though no word matches the title |
+| Vector | `a luxury liner hits an iceberg on its maiden voyage` | Titanic first on all three vector fields, even though no word matches the title |
 | Hybrid | `dreams within dreams` | Inception first; every card shows BM25, k-NN, RRF, and its position in each list |
 
 Click a movie title to see its detail, and switch to **ES** in the header to see the Spanish interface. With only

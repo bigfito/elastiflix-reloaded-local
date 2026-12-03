@@ -253,7 +253,7 @@ En **Inicio**, prueba:
 | Modo | Escribe | Qué esperar |
 |---|---|---|
 | Full-text | `titanic` | Coincidencia por palabra en el título |
-| Vectorial | `un barco que se hunde en el océano` | Titanic cuarto, aunque ninguna palabra coincida con el título |
+| Vectorial | `un barco de lujo choca con un iceberg en su viaje inaugural` | Titanic primero en los tres campos vectoriales, aunque ninguna palabra coincida con el título |
 | Híbrida | `sueños dentro de sueños` | Inception primero; cada tarjeta muestra BM25, k-NN, RRF y su posición en cada lista |
 
 Pulsa el título de una película para ver su detalle, y cambia a **EN** en el encabezado para ver la interfaz en
