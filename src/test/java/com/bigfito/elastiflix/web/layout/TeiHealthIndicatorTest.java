@@ -32,7 +32,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * El indicador de salud de TEI solo existe en modo {@code tei} y consulta {@code GET /health}.
+ * El indicador de salud de TEI siempre está activo y consulta {@code GET /health}.
  */
 class TeiHealthIndicatorTest {
 
