@@ -26,8 +26,8 @@ public final class SearchForms {
                 text(params, "campo", "title"),
                 text(params, "operador", "or"),
                 text(params, "vector", "plot_256"),
-                text(params, "k", "100"),
-                text(params, "candidatos", "200"),
+                presentText(params, "k", "100"),
+                presentText(params, "candidatos", "200"),
                 text(params, "pagina", "1"),
                 text(params, "tamano", "25"),
                 list(params, "adult"),
@@ -44,6 +44,11 @@ public final class SearchForms {
             return fallback;
         }
         return value;
+    }
+
+    private static String presentText(MultiValueMap<String, String> params, String name, String fallback) {
+        String value = params.getFirst(name);
+        return value == null ? fallback : value;
     }
 
     private static List<String> list(MultiValueMap<String, String> params, String name) {

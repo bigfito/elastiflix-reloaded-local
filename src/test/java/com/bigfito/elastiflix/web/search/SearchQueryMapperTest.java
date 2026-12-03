@@ -2,13 +2,16 @@ package com.bigfito.elastiflix.web.search;
 
 import java.util.List;
 
+import com.bigfito.elastiflix.core.error.ErrorCode;
 import com.bigfito.elastiflix.core.error.SearchValidationException;
 import com.bigfito.elastiflix.search.query.TextField;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.util.LinkedMultiValueMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -39,6 +42,42 @@ class SearchQueryMapperTest {
         assertThat(mapper.toQuery(form("plot")).fullText().field()).isEqualTo(TextField.PLOT);
         assertThat(mapper.toQuery(form("original_title")).fullText().field()).isEqualTo(TextField.ORIGINAL_TITLE);
         assertThat(mapper.toQuery(form("overview")).fullText().field()).isEqualTo(TextField.TITLE);
+    }
+
+    @Test
+    @DisplayName("k y num_candidates vacíos se rechazan aunque estén presentes en la URL")
+    void shouldRejectExplicitlyBlankKnnSettings() {
+        var blankK = vectorParams();
+        blankK.add("k", "");
+        blankK.add("candidatos", "200");
+        var blankCandidates = vectorParams();
+        blankCandidates.add("k", "100");
+        blankCandidates.add("candidatos", "");
+
+        assertThatExceptionOfType(SearchValidationException.class)
+                .isThrownBy(() -> mapper.toQuery(SearchForms.from(blankK)))
+                .extracting(SearchValidationException::errorCode)
+                .isEqualTo(ErrorCode.K_TOO_SMALL);
+        assertThatExceptionOfType(SearchValidationException.class)
+                .isThrownBy(() -> mapper.toQuery(SearchForms.from(blankCandidates)))
+                .extracting(SearchValidationException::errorCode)
+                .isEqualTo(ErrorCode.CANDIDATES_TOO_LARGE);
+    }
+
+    @Test
+    @DisplayName("k y num_candidates ausentes conservan los valores 100 y 200")
+    void shouldDefaultMissingKnnSettings() {
+        var query = mapper.toQuery(SearchForms.from(vectorParams()));
+
+        assertThat(query.knn().k()).isEqualTo(100);
+        assertThat(query.knn().numCandidates()).isEqualTo(200);
+    }
+
+    private static LinkedMultiValueMap<String, String> vectorParams() {
+        var params = new LinkedMultiValueMap<String, String>();
+        params.add("q", "titanic");
+        params.add("modo", "vectorial");
+        return params;
     }
 
     private static SearchForm form(String field) {
