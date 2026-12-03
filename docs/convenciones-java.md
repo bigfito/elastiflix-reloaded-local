@@ -50,10 +50,12 @@ paquetes de `src/test/java`.
 | `search` | Full-text, vectorial e híbrida; filtros, facetas y paginación | `core` |
 | `ingest` | Comprobación de archivos, lectores JSON/CSV, validación contra el mapping, importación | `core` |
 | `web` | Controladores Spring MVC, plantillas Thymeleaf, textos en español e inglés | `core`, `search`, `ingest` |
+| `eval` (solo `src/test`) | Harness de relevancia: métricas en Java, prueba cruzada contra `_rank_eval` y medición por copia | `core`, `search` |
 
 `ArchitectureTest` (ArchUnit) hace cumplir la columna «Puede usar»: `core` no conoce a los demás, `search` e
 `ingest` no se conocen entre sí, Spring MVC y Servlet solo aparecen en `web`, y `web` no usa el cliente de
-Elasticsearch.
+Elasticsearch. El paquete `eval` no forma parte de la aplicación empaquetada: reutiliza los armadores y la fusión de
+producción desde las pruebas de integración.
 
 ## 3. Java 25 con mesura
 
@@ -139,8 +141,10 @@ Abreviaturas permitidas en nombres: `RRF`, `BM25`, `KNN`, `CSV`, `JSON`, `NDJSON
 - **Inyección solo por constructor.** Nada de `@Autowired` en campos (regla `JM-SPR-01`).
 - **Configuración tipada:** `@ConfigurationProperties` sobre `record` con `@Validated`; prohibido
   `@Value` disperso. Prefijo `elastiflix.*` para lo propio y `spring.*` para lo de Boot.
-- **Secretos** solo por variables de entorno o `.env` (importado con `spring.config.import`); nunca en
-  `application.yml` ni en el código (regla `JM-SEC-01`).
+- **Secretos** solo por variables de entorno o archivos locales; nunca en `application.yml` ni en el código
+  (regla `JM-SEC-01`). `spring.config.import` carga `optional:file:.env[.dotenv]` y después
+  `optional:file:.env.local[.dotenv]` con `DotenvPropertySourceLoader`: los valores se interpretan como en Bash, las
+  comillas exteriores no forman parte del valor, `.env.local` gana entre archivos y el entorno del proceso gana a ambos.
 - **Dónde va Spring:** `core`, `search` e `ingest` pueden usar `spring-context` (`@Service`,
   `@Configuration`) pero **no** Spring MVC, Servlet ni Thymeleaf; eso solo vive en el paquete `web`. El proyecto es
   un solo módulo de Maven, así que lo impide `ArchitectureTest`, no el classpath.
@@ -249,15 +253,20 @@ SLF4J con un `private static final Logger LOG` por clase.
 - **Unitarias** (`*Test`, Surefire): sin red ni Elasticsearch; el cliente de Elasticsearch y TEI se sustituyen
   por dobles.
 - **Integración** (`*IT`, Failsafe, **perfil de Maven** `it`: `./mvnw verify -Pit`): contra el
-  Elasticsearch local configurado en `.env` y con TEI en marcha. Todas usan `ElastiflixApplication` (`@SpringBootTest`) y el
-  `application.yml` de la aplicación, que importa `optional:file:.env[.dotenv]` desde la raíz del repo, donde
-  trabajan Maven, Surefire y Failsafe.
+  Elasticsearch local configurado en `.env` / `.env.local` y con TEI en marcha. Todas usan `ElastiflixApplication`
+  (`@SpringBootTest`) y el `application.yml` de la aplicación, que importa ambos archivos con `[.dotenv]` desde la
+  raíz del repo, donde trabajan Maven, Surefire y Failsafe.
   - Las unitarias no necesitan `.env` ni red: JUnit puro o `ApplicationContextRunner`; las de web con
     contexto (`@WebMvcTest`) pasan URL y API key ficticias en `properties` y simulan las fachadas.
   - Los fixtures se leen desde `elasticsearch/fixtures/`, relativo a la raíz del repo.
   - Las de **lectura** usan el alias `elastiflix-reloaded` y no lo modifican.
   - Las de **escritura** crean su propio alias `elastiflix-it-<aleatorio>` y lo borran al terminar,
     pase o falle la prueba. **Nunca** escriben en `elastiflix-reloaded`.
+  - `RelevanceIT` evalúa las 10 configuraciones: `_rank_eval` para `bm25_*` y `knn_*`; `_msearch`, `RrfFusion` y
+    `RankMetrics` para `rrf_*`. Una prueba cruzada compara las métricas Java con `_rank_eval` (< 0.001).
+  - `CopySpreadIT` solo corre con `-Deval.copies=true`: fija cada copia `STARTED` con
+    `preference=_only_nodes:<nodo>`, también en las dos cabeceras del `_msearch`, y escribe `target/eval/copies.md`,
+    `copies.json` y `positions.md`. Es el patrón para una integración costosa que no debe correr en cada `-Pit`.
 - **Prohibido:** `Thread.sleep` (usa espera con condición), pruebas que dependan del orden,
   `@Disabled` sin motivo, aserciones vacías, datos reales de credenciales en recursos de prueba.
 - Las pruebas de arquitectura (ArchUnit) viven en `src/test/java/com/bigfito/elastiflix/architecture/`

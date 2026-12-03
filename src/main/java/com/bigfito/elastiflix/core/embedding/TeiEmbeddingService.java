@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 /**
  * Pide vectores de 1024 dimensiones a un servidor Text Embeddings Inference ({@code POST /embed}).
  *
- * <p>Es el único proveedor de embeddings de la demo. Las consultas usan el formato
+ * <p>La demo obtiene los embeddings de este servidor TEI. Las consultas usan el formato
  * {@code Instruct: <instrucción>\nQuery:<texto>} sin espacio tras {@code Query:}; las sinopsis se envían
  * crudas en lotes de como máximo 32 textos.</p>
  */

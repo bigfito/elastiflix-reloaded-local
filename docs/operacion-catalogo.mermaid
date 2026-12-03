@@ -26,7 +26,9 @@ flowchart LR
   subgraph medicion["3 Medición · M0 a M4"]
     direction TB
     harness["RelevanceIT sobre staging<br/>./mvnw verify -Pit<br/>se omite si el alias no tiene 6 899"]
-    report["target/eval/report.md<br/>reescrito en esa corrida<br/>índice esperado en la línea 2"]
+    report["target/eval/report.md<br/>reescrito en esa corrida<br/>índice esperado en la línea 3"]
+    copias["CopySpreadIT · solo con -Deval.copies=true<br/>cada copia fijada con preference=_only_nodes:nodo<br/>_msearch híbrido con el mismo preference en ambas búsquedas"]
+    informecopias["target/eval/copies.md y copies.json<br/>positions.md para VectorSearchIT"]
     umbrales["eval/thresholds.json<br/>mínimo = medición − 0.05"]
   end
 
@@ -69,8 +71,11 @@ flowchart LR
   jobs -->|"9 índice nuevo"| idxstg
   espy -.->|"análisis"| idxstg
 
-  idxstg -->|"10"| harness
+  idxstg -->|"10a RelevanceIT"| harness
+  idxstg -->|"10b después de reconstruir"| copias
   harness --> report
+  copias --> informecopias
+  informecopias -.->|"peor copia"| umbrales
   report -.->|"medición aceptada"| umbrales
   report -->|"11 M3 · M4"| gate
   owner -->|"«Apruebo H-2» · «Apruebo H-3»"| gate

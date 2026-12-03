@@ -13,7 +13,7 @@ flowchart LR
     end
     subgraph search["search · com.bigfito.elastiflix.search"]
       facade_s["SearchService"]
-      strat["Estrategias<br/>Full-text BM25 · Vectorial k-NN<br/>Híbrida: _msearch léxica + knn, fusión RRF en Java"]
+      strat["Estrategias<br/>Full-text BM25 · Vectorial k-NN<br/>Híbrida: _msearch léxica + knn con el mismo preference<br/>fusión RRF en Java"]
       facets["Filtros, facetas<br/>y paginación"]
     end
     subgraph ingest["ingest · com.bigfito.elastiflix.ingest"]
