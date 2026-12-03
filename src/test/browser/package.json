@@ -3,7 +3,8 @@
   "private": true,
   "description": "Pruebas de navegador del JavaScript de las páginas (no las corre ./mvnw verify)",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "capturas": "node capturas.js"
   },
   "devDependencies": {
     "playwright": "1.49.1"

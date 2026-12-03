@@ -645,9 +645,9 @@ YAML, las pruebas ni los logs.
 
 ## 📸 Capturas
 
-Páginas completas con la aplicación conectada a un catálogo de 6 899 películas, en español e inglés (ventana de
-1440 px). Se tomaron con la versión anterior (Elasticsearch Serverless y el modelo jina-embeddings-v5-omni-small), así
-que algunas etiquetas, como el indicador de conexión y el nombre del modelo, son distintas.
+Páginas completas de la aplicación actual, conectada al catálogo local de 6 899 películas, en español e inglés
+(ventana de 1440 px). Se regeneran con `npm run capturas` en `src/test/browser`; las instrucciones están en
+[su README](src/test/browser/README.md).
 
 | Página | Español | English |
 |---|---|---|

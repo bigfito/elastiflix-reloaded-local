@@ -644,9 +644,8 @@ the code, the YAML, the tests, or the logs.
 
 ## 📸 Screenshots
 
-Full pages with the app connected to a 6,899-movie catalog, in Spanish and English (1440 px window). They were taken
-with the previous version (Elasticsearch Serverless and the jina-embeddings-v5-omni-small model), so some labels, such
-as the connection indicator and the model name, differ.
+Full pages of the current app, connected to the local 6,899-movie catalog, in Spanish and English (1440 px window).
+Regenerate them with `npm run capturas` in `src/test/browser`; see [its README](src/test/browser/README.md) (in Spanish).
 
 | Page | Español | English |
 |---|---|---|

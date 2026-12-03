@@ -45,3 +45,19 @@ aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 
 | `mode.test.js` | Append viene marcado, sin aviso de bulk, con el paso 4 «Escritura en el catálogo» y sin paso 5; bulk muestra el aviso y los pasos 4 y 5 de bulk; la subida manda `modo`; cambiar el modo después de validar bloquea «Importar» y vuelve a habilitar «Validar archivo»; `?job=` de un trabajo bulk marca bulk; un append `agregado` deja los pasos 1 a 4 completados. Con `NO_CATALOG_URL`: sin catálogo, el aviso, append deshabilitado, bulk marcado sin aviso de borrado y la cabecera «Conectado · el catálogo todavía no existe» |
 | `size.test.js` | La página entrega el tope de 25 MB (`data-max-bytes="26214400"`); un archivo de 25 MB exactos pasa la comprobación del navegador y uno de 25 MB + 1 byte se rechaza sin subirse, con «El archivo pesa 25.0 MB y el máximo permitido es 25 MB.» y su texto en inglés |
 | `suggestions.test.js` | En Híbrida, con `k=50`, `plot_1024` y `multi_match`, una sugerencia busca con esos ajustes; sin JavaScript el enlace del servidor sigue llevando a `/buscar` |
+
+## Capturas
+
+`npm run capturas` regenera las 22 imágenes de `docs/capturas/` con Chromium, ventana de 1440 px y página completa. No
+forma parte de `npm test`. Necesita la aplicación en marcha con el catálogo de 6 899 películas y TEI saludable:
+
+```bash
+npm install
+npx playwright install chromium
+BASE_URL=http://localhost:8090 npm run capturas
+```
+
+El script usa las consultas y estados de la tabla «Capturas» de los README. Sube y valida `data/elastiflix-reloaded_01.csv`
+y un CSV inválido que crea en `target/capturas-tmp/`, captura el resultado y cancela cada trabajo: nunca los importa.
+También llena «Registro individual» con una película ficticia, sin guardarla. Al terminar escribe en el log cada imagen
+y cada cancelación; hay que revisar que no falte ninguna de las 22.
