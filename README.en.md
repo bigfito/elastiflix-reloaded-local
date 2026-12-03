@@ -368,7 +368,8 @@ the `rrf_*` ones with the app's own two-search `_msearch` and `RrfFusion`.
   stays at 0.304: plots are in English.
 - **Limits of this measurement.** 760 (query, movie) pairs appearing in some top 10 across the 10 configurations still
   have no judgment (`target/eval/pending.jsonl`): if any of those movies is correct, the measurement counts it as not
-  relevant. The minimums in `eval/thresholds.json` come from the feasibility study minus 0.05.
+  relevant. The minimums in `eval/thresholds.json` are the lowest measurement across the copies of
+  `elastiflix-reloaded-20261202-232935` and `elastiflix-reloaded-20261203-024733`, minus 0.05 and rounded down.
 
 ## 🎛️ Results, filters, and pagination
 

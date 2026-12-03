@@ -3,10 +3,10 @@
   "bm25_multi_match": {"mrr@10": 0.07, "ndcg@10": 0.06},
   "bm25_plot": {"mrr@10": 0.28, "ndcg@10": 0.25},
   "knn_plot_256": {"mrr@10": 0.43, "ndcg@10": 0.39},
-  "knn_plot_512": {"mrr@10": 0.52, "ndcg@10": 0.47},
+  "knn_plot_512": {"mrr@10": 0.47, "ndcg@10": 0.42},
   "knn_plot_1024": {"mrr@10": 0.47, "ndcg@10": 0.45},
   "rrf_title_knn256": {"mrr@10": 0.25, "ndcg@10": 0.25},
-  "rrf_title_knn1024": {"mrr@10": 0.27, "ndcg@10": 0.29},
+  "rrf_title_knn1024": {"mrr@10": 0.26, "ndcg@10": 0.28},
   "rrf_plot_knn256": {"mrr@10": 0.44, "ndcg@10": 0.39},
   "rrf_plot_knn1024": {"mrr@10": 0.47, "ndcg@10": 0.43}
 }

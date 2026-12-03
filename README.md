@@ -371,7 +371,8 @@ Medición del harness (`RelevanceIT`) con Qwen3-Embedding-0.6B sobre el catálog
   0.304: las sinopsis están en inglés.
 - **Límites de esta medición.** 760 pares (consulta, película) que aparecen en algún top 10 de las 10 configuraciones
   aún no tienen juicio (`target/eval/pending.jsonl`): si alguna de esas películas es correcta, la medición la cuenta
-  como no relevante. Los mínimos de `eval/thresholds.json` provienen del estudio de viabilidad menos 0.05.
+  como no relevante. Los mínimos de `eval/thresholds.json` salen de la medición más baja entre las copias de
+  `elastiflix-reloaded-20261202-232935` y `elastiflix-reloaded-20261203-024733`, menos 0.05 y redondeada hacia abajo.
 
 ## 🎛️ Resultados, filtros y paginación
 
