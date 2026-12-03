@@ -111,7 +111,7 @@ class LocalConfigurationTest {
         assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
         assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
         assertThat(example.getProperty("ELASTIFLIX_TEI_QUERY_INSTRUCTION"))
-                .isEqualTo("Given a web search query, retrieve relevant passages that answer the query");
+                .isEqualTo("\"Given a web search query, retrieve relevant passages that answer the query\"");
         assertThat(example.getProperty("ELASTIFLIX_TEI_CONNECT_TIMEOUT")).isEqualTo("5s");
         assertThat(example.getProperty("ELASTIFLIX_TEI_RESPONSE_TIMEOUT")).isEqualTo("30s");
         assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8080");
