@@ -280,9 +280,16 @@ nDCG@10 by query type:
 | [`thresholds.json`](thresholds.json) | The minimum of each metric per configuration: the gate |
 
 Judgments are keyed by movie `id`, not by index: every bulk load creates a new index, and the harness resolves the
-alias on each run. The rating scale is the table in the Spanish section above: **3** the movie sought (or a remake),
-**2** matches the essentials of the description (or, for a franchise query, another film of the franchise), **1**
-shares one central element (or is a sequel when the query names a specific film), **0** not relevant.
+alias on each run.
+
+### Rating scale
+
+| Rating | Plot query (`plot`) | Title query (`title`) |
+|---|---|---|
+| **3** | The movie sought, or a new version of the same story | The movie sought, or a new version |
+| **2** | Matches the essentials of the description | Another movie in the franchise, if the query names the franchise in general ("star wars") |
+| **1** | Shares a central element but tells another story | Sequel, prequel, or spin-off, if the query names a specific movie |
+| **0** | Not relevant: only loose words or the genre match | Not relevant |
 
 ## How to run it
 

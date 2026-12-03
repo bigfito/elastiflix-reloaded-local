@@ -53,17 +53,17 @@ generates the vector of each plot with Qwen3-Embedding-0.6B, served by TEI.
 
 ## 📚 Contents
 
-- [🗂️ Elastiflix family](#️-elastiflix-family)
+- [🗂️ Elastiflix family](#-elastiflix-family)
 - [✨ What you can do](#-what-you-can-do)
 - [🚀 Getting started, end to end](#-getting-started-end-to-end)
 - [🔎 The three search modes](#-the-three-search-modes)
-- [🎛️ Results, filters, and pagination](#️-results-filters-and-pagination)
+- [🎛️ Results, filters, and pagination](#-results-filters-and-pagination)
 - [📥 Loading data](#-loading-data)
 - [🧼 Catalog provenance](#-catalog-provenance)
-- [⚙️ Configuration](#️-configuration)
+- [⚙️ Configuration](#-configuration)
 - [🧪 Tests](#-tests)
 - [🩺 Troubleshooting](#-troubleshooting)
-- [🏗️ Architecture](#️-architecture)
+- [🏗️ Architecture](#-architecture)
 - [📁 Repository layout](#-repository-layout)
 - [🧰 Stack](#-stack)
 - [✅ Code quality](#-code-quality)
@@ -169,7 +169,7 @@ ELASTICSEARCH_CA_CERT=<absolute-path-to-the-ca-pem>
 
 The application reads `.env` the way Bash does: put a value with spaces in quotes, and a Windows path in single
 quotes (`ELASTICSEARCH_CA_CERT='E:\my certificates\ca.crt'`); the quotes are not part of the value. Everything else
-already has a default, including the TEI URL (see [Configuration](#️-configuration)). `.env` is in
+already has a default, including the TEI URL (see [Configuration](#-configuration)). `.env` is in
 `.gitignore`: it is never committed. To change something without editing `.env`, put it in `.env.local`, which is also
 in `.gitignore` and is read afterwards: its values win.
 
