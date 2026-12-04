@@ -1,5 +1,5 @@
 # Stack local: Elasticsearch 9.5.7 (3 nodos, licencia basic, TLS), Kibana, TEI y la aplicación.
-# Proyecto: elastiflix-reloaded. Sin container_name, para no chocar con otro clúster de la máquina.
+# Proyecto: elastiflix-reloaded. Sin container_name, para no chocar con contenedores de otros proyectos.
 #
 # Primer arranque (forma el clúster; hace falta una sola vez por volúmenes nuevos):
 #   docker compose -f compose.yml -f compose.bootstrap.yml --env-file .env up -d

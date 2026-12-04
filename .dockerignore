@@ -6,8 +6,7 @@
 *.p12
 *.jks
 
-# Trabajo local, salidas de compilación y temporales
-viabilidad-local/
+# Salidas de compilación y temporales
 target/
 uploads-tmp/
 *.log

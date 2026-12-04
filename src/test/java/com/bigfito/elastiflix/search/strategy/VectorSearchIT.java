@@ -26,10 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Las tres filas vectoriales de la tabla de verificación, contra el catálogo real.
  *
  * <p>Solo lee. No crea ni borra índices. No escribe el vector. Afirma el rango medido sobre 6 899 películas,
- * con {@code k = 100} y {@code num_candidates = 200}. El rango sale de seis lecturas (primaria y réplica de
- * {@code elastiflix-reloaded-20261202-232935}, de {@code elastiflix-reloaded-20261203-024733} y de
- * {@code elastiflix-reloaded-20261204-202843}), fijando cada copia con {@code preference=_only_nodes}. La última
- * medición es del 4 de diciembre de 2026 y no necesitó ampliar el rango. {@code 0} sigue significando fuera de los
+ * con {@code k = 100} y {@code num_candidates = 200}. El rango cubre la primaria y la réplica de cada medición del
+ * catálogo, fijando cada copia con {@code preference=_only_nodes}. La última, del 4 de diciembre de 2026 sobre
+ * {@code elastiflix-reloaded-20261204-202843}, no necesitó ampliarlo. {@code 0} sigue significando fuera de los
  * 100 y no se mezcla con una posición. Para recalcularlo, corre {@code CopySpreadIT} con {@code -Deval.copies=true} y
  * lee {@code target/eval/positions.md}. Si el conteo cambió, la prueba se omite.</p>
  */

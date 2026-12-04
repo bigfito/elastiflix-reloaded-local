@@ -414,7 +414,7 @@ Medición del 4 dic 2026 con `RelevanceIT` y `CopySpreadIT`, con Qwen3-Embedding
   aún no tienen juicio (`target/eval/pending.jsonl`): si alguna de esas películas es correcta, la medición la cuenta
   como no relevante. Los mínimos de `eval/thresholds.json` no cambiaron al recalibrar con
   `elastiflix-reloaded-20261204-202843`: ningún candidato (peor copia menos 0.05, redondeado hacia abajo) quedó por
-  debajo de los fijados con `elastiflix-reloaded-20261202-232935` y `elastiflix-reloaded-20261203-024733`.
+  debajo de los mínimos vigentes.
 
 ## 🎛️ Resultados, filtros y paginación
 

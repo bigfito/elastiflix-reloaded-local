@@ -45,7 +45,7 @@ class DotenvPropertySourceLoaderTest {
     void shouldKeepWindowsPathsIntact() throws IOException {
         // given
         String content = """
-                QUOTED='E:\\02 - programming\\14 - elastic-cluster\\data\\certs\\ca\\ca.crt'
+                QUOTED='E:\\mis certificados\\elastic\\ca\\ca.crt'
                 DOUBLE="C:\\certs\\ca.crt"
                 PLAIN=C:\\certs\\ca.crt
                 """;
@@ -55,7 +55,7 @@ class DotenvPropertySourceLoaderTest {
 
         // then
         assertThat(source.getProperty("QUOTED"))
-                .isEqualTo("E:\\02 - programming\\14 - elastic-cluster\\data\\certs\\ca\\ca.crt");
+                .isEqualTo("E:\\mis certificados\\elastic\\ca\\ca.crt");
         assertThat(source.getProperty("DOUBLE")).isEqualTo("C:\\certs\\ca.crt");
         assertThat(source.getProperty("PLAIN")).isEqualTo("C:\\certs\\ca.crt");
     }

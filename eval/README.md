@@ -81,9 +81,8 @@ nDCG@10 por tipo de consulta:
   de la última corrida de `RelevanceIT` de esta misma fecha. Califícalos con ese archivo (ver «Cómo correrlo»).
 - **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4, con
   jina-embeddings-v5-omni-small en Elasticsearch Serverless, dio 0.745 de nDCG@10 en `knn_plot_1024`.
-- **Mínimos.** Los de `thresholds.json` son el menor valor entre el mínimo vigente (fijado con las copias de
-  `elastiflix-reloaded-20261202-232935` y `elastiflix-reloaded-20261203-024733`) y el candidato de
-  `elastiflix-reloaded-20261204-202843` (2026-12-04: peor copia menos 0.05, redondeado hacia abajo a 2 decimales; regla
+- **Mínimos.** Los de `thresholds.json` son el menor valor entre el mínimo vigente (fijado en mediciones anteriores
+  del mismo catálogo) y el candidato de `elastiflix-reloaded-20261204-202843` (2026-12-04: peor copia menos 0.05, redondeado hacia abajo a 2 decimales; regla
   `final = min(actual, candidato)`). Ningún candidato del índice nuevo quedó por debajo de los mínimos vigentes, así que
   `thresholds.json` no cambió; los rangos de posiciones de `VectorSearchIT` (`positions.md`) tampoco cambiaron.
 
@@ -259,9 +258,8 @@ nDCG@10 by query type:
   `RelevanceIT` run on the same date. Rate those pairs with that file (see «How to run it»).
 - **Against the previous model.** On this harness Qwen3 is clearly below it: the M4 measurement of quality round 4,
   with the previous model, gave an nDCG@10 of 0.745 for `knn_plot_1024`.
-- **Minimums.** The ones in `thresholds.json` are the smaller value between the current minimum (set from both copies of
-  `elastiflix-reloaded-20261202-232935` and `elastiflix-reloaded-20261203-024733`) and the candidate from
-  `elastiflix-reloaded-20261204-202843` (2026-12-04: worst copy minus 0.05, rounded down to 2 decimals; rule
+- **Minimums.** The ones in `thresholds.json` are the smaller value between the current minimum (set in earlier
+  measurements of the same catalog) and the candidate from `elastiflix-reloaded-20261204-202843` (2026-12-04: worst copy minus 0.05, rounded down to 2 decimals; rule
   `final = min(current, candidate)`). None of the new index's candidates fell below the current minimums, so
   `thresholds.json` did not change; the position ranges in `VectorSearchIT` (`positions.md`) did not change either.
 

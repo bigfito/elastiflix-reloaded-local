@@ -410,7 +410,7 @@ evaluated with `_rank_eval`, and the `rrf_*` ones with the app's own two-search 
   have no judgment (`target/eval/pending.jsonl`): if any of those movies is correct, the measurement counts it as not
   relevant. The minimums in `eval/thresholds.json` did not change when recalibrated on
   `elastiflix-reloaded-20261204-202843`: none of the candidates (worst copy minus 0.05, rounded down) fell below the
-  ones set from `elastiflix-reloaded-20261202-232935` and `elastiflix-reloaded-20261203-024733`.
+  current minimums.
 
 ## 🎛️ Results, filters, and pagination
 

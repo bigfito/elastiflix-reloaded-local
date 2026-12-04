@@ -17,17 +17,17 @@ class IndexCopiesTest {
     void shouldKeepStartedCopiesInOrder() {
         // given
         List<IndexCopies.Row> rows = List.of(
-                new IndexCopies.Row("elastiflix-reloaded-20261202-232935", "r", "STARTED", "es03"),
-                new IndexCopies.Row("elastiflix-reloaded-20261202-232935", "p", "STARTED", "es02"),
-                new IndexCopies.Row("elastiflix-reloaded-20261202-232935", "p", "RELOCATING", "es01"));
+                new IndexCopies.Row("elastiflix-reloaded-20261204-202843", "r", "STARTED", "es03"),
+                new IndexCopies.Row("elastiflix-reloaded-20261204-202843", "p", "STARTED", "es02"),
+                new IndexCopies.Row("elastiflix-reloaded-20261204-202843", "p", "RELOCATING", "es01"));
 
         // when
         List<IndexCopy> copies = IndexCopies.started(rows);
 
         // then
         assertThat(copies).containsExactly(
-                new IndexCopy("elastiflix-reloaded-20261202-232935", "es03", false),
-                new IndexCopy("elastiflix-reloaded-20261202-232935", "es02", true));
+                new IndexCopy("elastiflix-reloaded-20261204-202843", "es03", false),
+                new IndexCopy("elastiflix-reloaded-20261204-202843", "es02", true));
         assertThat(copies.get(1).preference()).isEqualTo("_only_nodes:es02");
         assertThat(copies.get(0).role()).isEqualTo("réplica");
     }

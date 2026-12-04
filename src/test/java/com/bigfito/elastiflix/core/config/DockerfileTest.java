@@ -68,7 +68,6 @@ class DockerfileTest {
                 ".env.*",
                 "!.env.example",
                 ".cluster/",
-                "viabilidad-local/",
                 "target/",
                 ".git/",
                 ".idea/",
