@@ -14,7 +14,7 @@ Spanish and English interface.
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.0-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
 ![Maven](https://img.shields.io/badge/Maven-3.10.2-FBE7A1?style=for-the-badge&logo=apachemaven&logoColor=A9502A&labelColor=FBF7F1)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-local_9.x-BFE0F6?style=for-the-badge&logo=elasticsearch&logoColor=1F6FA8&labelColor=FBF7F1)
-![TEI](https://img.shields.io/badge/TEI_1.9-Qwen3--Embedding--0.6B-F6D6E8?style=for-the-badge&logo=huggingface&logoColor=A33A73&labelColor=FBF7F1)
+![TEI](https://img.shields.io/badge/TEI_1.10.1-Qwen3--Embedding--0.6B-F6D6E8?style=for-the-badge&logo=huggingface&logoColor=A33A73&labelColor=FBF7F1)
 ![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1.7-CDBDF6?style=for-the-badge&logo=thymeleaf&logoColor=6A50C8&labelColor=FBF7F1)
 
 [Español](README.md) · **English**
@@ -622,7 +622,7 @@ The source code, its comments, and the logs are written in Spanish; identifiers 
 | 🖼️ | Thymeleaf | 3.1.7 |
 | 🔍 | Elasticsearch Java client | 9.5.6 (managed by Spring Boot) |
 | 🧩 | Jackson 3 (`Jackson3JsonpMapper`) | 3.1.8 |
-| 🧠 | Qwen3-Embedding-0.6B, served by Text Embeddings Inference (TEI) | TEI 1.9 in Docker |
+| 🧠 | Qwen3-Embedding-0.6B, served by Text Embeddings Inference (TEI) | TEI 1.10.1 in Docker |
 | 🧹 | Checkstyle · PMD · ArchUnit (`archunit-junit6`) | 14.5.0 · 7.30.0 · 1.5.1 |
 
 No Spring Data Elasticsearch and no Lombok: the app uses the Elasticsearch Java client directly to control the `knn`

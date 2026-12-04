@@ -41,7 +41,7 @@ class ComposeTeiTest {
     }
 
     @Test
-    @DisplayName("el servicio predeterminado usa TEI 1.9 y reserva una GPU NVIDIA")
+    @DisplayName("el servicio predeterminado usa TEI 1.10.1 y reserva una GPU NVIDIA")
     void shouldConfigureTheDefaultGpuService() throws IOException {
         // given
         Map<String, Object> root = loadCompose();
@@ -51,14 +51,14 @@ class ComposeTeiTest {
 
         // then
         assertThat(at(root, "services", "tei", "image"))
-                .isEqualTo("ghcr.io/huggingface/text-embeddings-inference:89-1.9");
+                .isEqualTo("ghcr.io/huggingface/text-embeddings-inference:89-1.10.1");
         assertThat(at(root, "services", "tei", "container_name")).isEqualTo("elastiflix-tei-qwen3");
         assertThat(devices).asList().containsExactly(Map.of(
                 "driver", "nvidia", "count", 1, "capabilities", List.of("gpu")));
     }
 
     @Test
-    @DisplayName("la variante cpu-1.9 es opcional y no declara reservas de GPU")
+    @DisplayName("la variante cpu-1.10.1 es opcional y no declara reservas de GPU")
     void shouldProvideAnOptInCpuService() throws IOException {
         // given
         Map<String, Object> root = loadCompose();
@@ -67,7 +67,7 @@ class ComposeTeiTest {
         Map<String, Object> cpu = map(at(root, "services", "tei-cpu"));
 
         // then
-        assertThat(cpu.get("image")).isEqualTo("ghcr.io/huggingface/text-embeddings-inference:cpu-1.9");
+        assertThat(cpu.get("image")).isEqualTo("ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1");
         assertThat(cpu.get("container_name")).isEqualTo("elastiflix-tei-qwen3-cpu");
         assertThat(cpu.get("profiles")).asList().containsExactly("cpu");
         assertThat(cpu).doesNotContainKey("deploy");

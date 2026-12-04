@@ -20,7 +20,7 @@ services:
   tei:
     <<: *tei-common
     container_name: elastiflix-tei-qwen3
-    image: ghcr.io/huggingface/text-embeddings-inference:89-1.9
+    image: ghcr.io/huggingface/text-embeddings-inference:89-1.10.1
     deploy:
       resources:
         reservations:
@@ -29,11 +29,11 @@ services:
               count: 1
               capabilities: [gpu]
 
-  # Variante sin GPU: la imagen cpu-1.9 no necesita reservas de dispositivos.
+  # Variante sin GPU: la imagen cpu-1.10.1 no necesita reservas de dispositivos.
   tei-cpu:
     <<: *tei-common
     container_name: elastiflix-tei-qwen3-cpu
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
     profiles: [cpu]
 
 volumes:
