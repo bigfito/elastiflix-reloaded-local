@@ -1,10 +1,11 @@
 # Configuración de la demo, que corre en local: Elasticsearch autogestionado y TEI con Qwen3.
-# Los secretos llegan por .env o .env.local, nunca por este archivo.
-# La segunda importación tiene prioridad entre archivos; el entorno del proceso sigue por encima de ambas.
+# Los secretos llegan por .cluster/elasticsearch.env (generado por el compose), .env o .env.local, nunca por este archivo.
+# Precedencia de menor a mayor: .cluster/elasticsearch.env < .env < .env.local < entorno del proceso.
 # [.dotenv] los lee como Bash (DotenvPropertySourceLoader): las comillas que rodean un valor no forman parte de él.
 spring:
   config:
     import:
+      - optional:file:.cluster/elasticsearch.env[.dotenv]
       - optional:file:.env[.dotenv]
       - optional:file:.env.local[.dotenv]
   elasticsearch:
@@ -42,6 +43,7 @@ elastiflix:
   bootstrap:
     enabled: false
 
+# En Spring Boot 4.2 los grupos liveness y readiness ya vienen activos por defecto en /actuator/health/{liveness,readiness}.
 management:
   endpoints:
     web:

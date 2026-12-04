@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,8 +15,11 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -23,9 +27,19 @@ import org.springframework.core.io.Resource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Comprueba la carga de {@code .env.local} sin leer la configuración real de la máquina.
+ * Comprueba la carga y precedencia de {@code .cluster/elasticsearch.env}, {@code .env}, {@code .env.local} y el
+ * entorno del proceso sin leer la configuración real de la máquina.
  */
 class LocalConfigurationTest {
+
+    private static final String CLUSTER_FILE = """
+            ELASTICSEARCH_URL=https://cluster.invalid:9201
+            ELASTICSEARCH_API_KEY=cluster-test
+            ELASTIFLIX_INDEX_ALIAS=cluster-alias
+            ELASTIFLIX_EMBEDDING_MODEL_LABEL=cluster-model
+            SERVER_PORT=8070
+            test.config.source=cluster
+            """;
 
     private static final String BASE_FILE = """
             ELASTICSEARCH_URL=http://base.invalid
@@ -111,25 +125,28 @@ class LocalConfigurationTest {
     }
 
     @Test
-    @DisplayName("la plantilla .env.example contiene todos los valores públicos y deja las credenciales vacías")
-    void shouldProvideACompleteLocalExampleWithoutCredentials() throws IOException {
+    @DisplayName("la plantilla .env.example comenta la conexión al clúster para no tapar .cluster/elasticsearch.env")
+    void shouldProvideACompleteLocalExampleWithoutMaskingClusterEnv() throws IOException {
         // given
-        Resource template = new FileSystemResource(Path.of(".env.example"));
+        Path templatePath = Path.of(".env.example");
+        Resource template = new FileSystemResource(templatePath);
+        String raw = Files.readString(templatePath, StandardCharsets.UTF_8);
 
         // when
         EnumerablePropertySource<?> example =
                 (EnumerablePropertySource<?>) new DotenvPropertySourceLoader().load("example", template).getFirst();
 
         // then
-        assertThat(example.getProperty("ELASTICSEARCH_URL")).isEqualTo("https://localhost:9200");
+        assertThat(raw)
+                .contains("# ELASTICSEARCH_URL=https://localhost:9200")
+                .contains("# ELASTICSEARCH_API_KEY=")
+                .contains("# ELASTICSEARCH_CA_CERT=");
         assertThat(example.getPropertyNames()).containsExactlyInAnyOrder(
-                "ELASTICSEARCH_URL", "ELASTICSEARCH_API_KEY", "ELASTICSEARCH_CA_CERT",
                 "ELASTIFLIX_INDEX_ALIAS", "ELASTIFLIX_EMBEDDING_MODEL_LABEL", "ELASTIFLIX_TEI_URL",
                 "ELASTIFLIX_TEI_QUERY_INSTRUCTION", "ELASTIFLIX_TEI_CONNECT_TIMEOUT",
                 "ELASTIFLIX_TEI_RESPONSE_TIMEOUT", "ELASTIFLIX_INGEST_BATCH_SIZE",
                 "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT");
-        assertThat(example.getProperty("ELASTICSEARCH_API_KEY")).isEqualTo("");
-        assertThat(example.getProperty("ELASTICSEARCH_CA_CERT")).isEqualTo("");
+        assertThat(example.getProperty("ELASTIFLIX_INDEX_ALIAS")).isEqualTo("elastiflix-reloaded");
         assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
         assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
         assertThat(example.getProperty("ELASTIFLIX_TEI_QUERY_INSTRUCTION"))
@@ -139,8 +156,79 @@ class LocalConfigurationTest {
         assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8080");
     }
 
+    @Test
+    @DisplayName("respeta la precedencia .cluster/elasticsearch.env < .env < .env.local < entorno del proceso")
+    void shouldRespectPrecedenceAcrossClusterEnvLocalAndProcessEnvironment() throws IOException {
+        // given: cada nivel deja un valor exclusivo en la propiedad inferior y sobrescribe las superiores
+        write(".cluster/elasticsearch.env", CLUSTER_FILE);
+        write(".env", """
+                ELASTICSEARCH_URL=http://base.invalid
+                ELASTIFLIX_EMBEDDING_MODEL_LABEL=base-model
+                SERVER_PORT=8080
+                """);
+        write(".env.local", """
+                ELASTIFLIX_EMBEDDING_MODEL_LABEL=local-model
+                SERVER_PORT=8090
+                """);
+        Map<String, Object> processEnv = Map.of("ELASTIFLIX_EMBEDDING_MODEL_LABEL", "process-model");
+
+        // when
+        try (ConfigurableApplicationContext context = startWithEnv(tempDir, processEnv)) {
+            Environment env = context.getEnvironment();
+
+            // then
+            assertThat(env.getProperty("elastiflix.index.alias")).isEqualTo("cluster-alias");
+            assertThat(env.getProperty("elastiflix.elasticsearch.api-key")).isEqualTo("cluster-test");
+            assertThat(env.getProperty("elastiflix.elasticsearch.url")).isEqualTo("http://base.invalid");
+            assertThat(env.getProperty("server.port", Integer.class)).isEqualTo(8090);
+            assertThat(env.getProperty("elastiflix.embedding.model-label")).isEqualTo("process-model");
+        }
+    }
+
+    @Test
+    @DisplayName("copiar .env.example como .env conserva la URL y la API key de .cluster/elasticsearch.env")
+    void shouldPreserveClusterCredentialsWhenEnvExampleIsCopiedToEnv() throws IOException {
+        // given
+        write(".cluster/elasticsearch.env", CLUSTER_FILE);
+        write(".env", Files.readString(Path.of(".env.example"), StandardCharsets.UTF_8));
+
+        // when
+        Map<String, String> resolved = propertiesIn(tempDir,
+                "elastiflix.elasticsearch.url",
+                "elastiflix.elasticsearch.api-key");
+
+        // then
+        assertThat(resolved)
+                .containsEntry("elastiflix.elasticsearch.url", "https://cluster.invalid:9201")
+                .containsEntry("elastiflix.elasticsearch.api-key", "cluster-test");
+    }
+
+    @Test
+    @DisplayName("sin .cluster/elasticsearch.env ni archivos .env la aplicación arranca igual")
+    void shouldStartWhenClusterAndEnvFilesAreMissing() {
+        // given
+        Map<String, Object> processEnv = Map.of(
+                "ELASTICSEARCH_URL", "https://es01:9200",
+                "ELASTICSEARCH_API_KEY", "ZmljdGljaWE=");
+
+        // when
+        try (ConfigurableApplicationContext context = startWithEnv(tempDir, processEnv)) {
+            Environment env = context.getEnvironment();
+
+            // then
+            assertThat(env.getProperty("elastiflix.elasticsearch.url")).isEqualTo("https://es01:9200");
+            assertThat(env.getProperty("elastiflix.elasticsearch.api-key")).isEqualTo("ZmljdGljaWE=");
+            assertThat(env.getProperty("server.port", Integer.class)).isEqualTo(8080);
+        }
+    }
+
     private void write(String name, String content) throws IOException {
-        Files.writeString(tempDir.resolve(name), content, StandardCharsets.UTF_8);
+        Path target = tempDir.resolve(name);
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Files.writeString(target, content, StandardCharsets.UTF_8);
     }
 
     private static Map<String, String> propertiesIn(Path directory, String... names) {
@@ -160,11 +248,26 @@ class LocalConfigurationTest {
     }
 
     private static ConfigurableApplicationContext start(Path directory, String... arguments) {
+        return startWithEnv(directory, Map.of(), arguments);
+    }
+
+    private static ConfigurableApplicationContext startWithEnv(
+            Path directory, Map<String, Object> processEnv, String... arguments) {
         SpringApplication application = new SpringApplication(EmptyConfiguration.class);
+        application.setEnvironment(isolatedEnvironment(processEnv));
         application.setResourceLoader(new LocalFileResourceLoader(directory));
         application.setWebApplicationType(WebApplicationType.NONE);
         application.setLogStartupInfo(false);
         return application.run(arguments);
+    }
+
+    private static ConfigurableEnvironment isolatedEnvironment(Map<String, Object> processEnv) {
+        StandardEnvironment environment = new StandardEnvironment();
+        environment.getPropertySources().replace(
+                StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                new SystemEnvironmentPropertySource(
+                        StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, processEnv));
+        return environment;
     }
 
     private static ResolvedConfig resolved(Environment environment) {
@@ -178,8 +281,11 @@ class LocalConfigurationTest {
     private record ResolvedConfig(String source, String url, int port, String modelLabel) {
     }
 
-    /** Redirige únicamente los dos archivos importados; el resto del classpath sigue intacto. */
+    /** Redirige únicamente los tres archivos importados; el resto del classpath sigue intacto. */
     private static final class LocalFileResourceLoader extends DefaultResourceLoader {
+
+        private static final Set<String> IMPORTED = Set.of(
+                "file:.cluster/elasticsearch.env", "file:.env", "file:.env.local");
 
         private final Path directory;
 
@@ -189,7 +295,7 @@ class LocalConfigurationTest {
 
         @Override
         public Resource getResource(String location) {
-            if (location.equals("file:.env") || location.equals("file:.env.local")) {
+            if (IMPORTED.contains(location)) {
                 return new FileSystemResource(directory.resolve(location.substring("file:".length())));
             }
             return super.getResource(location);
