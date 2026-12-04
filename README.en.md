@@ -11,11 +11,11 @@ A web demo of **full-text (BM25)**, **vector (k-NN)**, and **hybrid (RRF)** sear
 Spanish and English interface.
 
 ![Java](https://img.shields.io/badge/Java-25_LTS-FFCDB2?style=for-the-badge&logo=openjdk&logoColor=2E2A3B&labelColor=FBF7F1)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
-![Maven](https://img.shields.io/badge/Maven-3.10.0-FBE7A1?style=for-the-badge&logo=apachemaven&logoColor=A9502A&labelColor=FBF7F1)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.0-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
+![Maven](https://img.shields.io/badge/Maven-3.10.2-FBE7A1?style=for-the-badge&logo=apachemaven&logoColor=A9502A&labelColor=FBF7F1)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-local_9.x-BFE0F6?style=for-the-badge&logo=elasticsearch&logoColor=1F6FA8&labelColor=FBF7F1)
 ![TEI](https://img.shields.io/badge/TEI_1.9-Qwen3--Embedding--0.6B-F6D6E8?style=for-the-badge&logo=huggingface&logoColor=A33A73&labelColor=FBF7F1)
-![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1.5-CDBDF6?style=for-the-badge&logo=thymeleaf&logoColor=6A50C8&labelColor=FBF7F1)
+![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1.7-CDBDF6?style=for-the-badge&logo=thymeleaf&logoColor=6A50C8&labelColor=FBF7F1)
 
 [Español](README.md) · **English**
 
@@ -617,13 +617,13 @@ The source code, its comments, and the logs are written in Spanish; identifiers 
 | | Component | Version |
 |---|---|---|
 | ☕ | Java (LTS) | 25 |
-| 🍃 | Spring Boot | 4.1.2 |
-| 📦 | Maven (Maven Wrapper) | 3.10.0 |
-| 🖼️ | Thymeleaf | 3.1.5 |
-| 🔍 | Elasticsearch Java client | 9.4.8 (managed by Spring Boot) |
-| 🧩 | Jackson 3 (`Jackson3JsonpMapper`) | 3.1.7 |
+| 🍃 | Spring Boot | 4.2.0 |
+| 📦 | Maven (Maven Wrapper) | 3.10.2 |
+| 🖼️ | Thymeleaf | 3.1.7 |
+| 🔍 | Elasticsearch Java client | 9.5.6 (managed by Spring Boot) |
+| 🧩 | Jackson 3 (`Jackson3JsonpMapper`) | 3.1.8 |
 | 🧠 | Qwen3-Embedding-0.6B, served by Text Embeddings Inference (TEI) | TEI 1.9 in Docker |
-| 🧹 | Checkstyle · PMD · ArchUnit (`archunit-junit6`) | 14.3.0 · 7.28.0 · 1.5.1 |
+| 🧹 | Checkstyle · PMD · ArchUnit (`archunit-junit6`) | 14.5.0 · 7.30.0 · 1.5.1 |
 
 No Spring Data Elasticsearch and no Lombok: the app uses the Elasticsearch Java client directly to control the `knn`
 retriever, the hybrid `_msearch`, and the aliases. RRF is computed in Java, and TEI is called over HTTP.
@@ -634,8 +634,8 @@ retriever, the hybrid `_msearch`, and the aliases. RRF is computed in Java, and 
 
 | Tool | Checks |
 |---|---|
-| Checkstyle 14.3.0 | Method size and complexity, naming, Javadoc, empty `catch` blocks, `System.out`, field injection, literal secrets |
-| PMD 7.28.0 | Cognitive complexity, god classes, generic exceptions, unused code |
+| Checkstyle 14.5.0 | Method size and complexity, naming, Javadoc, empty `catch` blocks, `System.out`, field injection, literal secrets |
+| PMD 7.30.0 | Cognitive complexity, god classes, generic exceptions, unused code |
 | ArchUnit 1.5.1 | Dependencies between the `core`, `search`, `ingest`, and `web` packages; Spring MVC and Servlet only in `web`; the web layer doesn't use the Elasticsearch client |
 
 The style and design rules (Java 25 used with restraint, SOLID, short methods, errors with `EFX-*` codes, SLF4J

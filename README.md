@@ -11,11 +11,11 @@ un **Elasticsearch local**, con embeddings de **Qwen3-Embedding-0.6B** servidos 
 e interfaz en español e inglés.
 
 ![Java](https://img.shields.io/badge/Java-25_LTS-FFCDB2?style=for-the-badge&logo=openjdk&logoColor=2E2A3B&labelColor=FBF7F1)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.2-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
-![Maven](https://img.shields.io/badge/Maven-3.10.0-FBE7A1?style=for-the-badge&logo=apachemaven&logoColor=A9502A&labelColor=FBF7F1)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.0-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
+![Maven](https://img.shields.io/badge/Maven-3.10.2-FBE7A1?style=for-the-badge&logo=apachemaven&logoColor=A9502A&labelColor=FBF7F1)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-local_9.x-BFE0F6?style=for-the-badge&logo=elasticsearch&logoColor=1F6FA8&labelColor=FBF7F1)
 ![TEI](https://img.shields.io/badge/TEI_1.9-Qwen3--Embedding--0.6B-F6D6E8?style=for-the-badge&logo=huggingface&logoColor=A33A73&labelColor=FBF7F1)
-![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1.5-CDBDF6?style=for-the-badge&logo=thymeleaf&logoColor=6A50C8&labelColor=FBF7F1)
+![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1.7-CDBDF6?style=for-the-badge&logo=thymeleaf&logoColor=6A50C8&labelColor=FBF7F1)
 
 **Español** · [English](README.en.md)
 
@@ -618,13 +618,13 @@ elastiflix-reloaded-local/
 | | Componente | Versión |
 |---|---|---|
 | ☕ | Java (LTS) | 25 |
-| 🍃 | Spring Boot | 4.1.2 |
-| 📦 | Maven (Maven Wrapper) | 3.10.0 |
-| 🖼️ | Thymeleaf | 3.1.5 |
-| 🔍 | Cliente Java de Elasticsearch | 9.4.8 (gestionado por Spring Boot) |
-| 🧩 | Jackson 3 (`Jackson3JsonpMapper`) | 3.1.7 |
+| 🍃 | Spring Boot | 4.2.0 |
+| 📦 | Maven (Maven Wrapper) | 3.10.2 |
+| 🖼️ | Thymeleaf | 3.1.7 |
+| 🔍 | Cliente Java de Elasticsearch | 9.5.6 (gestionado por Spring Boot) |
+| 🧩 | Jackson 3 (`Jackson3JsonpMapper`) | 3.1.8 |
 | 🧠 | Qwen3-Embedding-0.6B, servido por Text Embeddings Inference (TEI) | TEI 1.9 en Docker |
-| 🧹 | Checkstyle · PMD · ArchUnit (`archunit-junit6`) | 14.3.0 · 7.28.0 · 1.5.1 |
+| 🧹 | Checkstyle · PMD · ArchUnit (`archunit-junit6`) | 14.5.0 · 7.30.0 · 1.5.1 |
 
 Sin Spring Data Elasticsearch ni Lombok: la aplicación usa directamente el cliente Java de Elasticsearch para
 controlar el retriever `knn`, el `_msearch` de la híbrida y los alias. RRF se calcula en Java y TEI se llama por HTTP.
@@ -635,8 +635,8 @@ controlar el retriever `knn`, el `_msearch` de la híbrida y los alias. RRF se c
 
 | Herramienta | Revisa |
 |---|---|
-| Checkstyle 14.3.0 | Tamaño y complejidad de métodos, nombres, Javadoc, `catch` vacíos, `System.out`, inyección por campo, secretos literales |
-| PMD 7.28.0 | Complejidad cognitiva, clases dios, excepciones genéricas, código sin uso |
+| Checkstyle 14.5.0 | Tamaño y complejidad de métodos, nombres, Javadoc, `catch` vacíos, `System.out`, inyección por campo, secretos literales |
+| PMD 7.30.0 | Complejidad cognitiva, clases dios, excepciones genéricas, código sin uso |
 | ArchUnit 1.5.1 | Dependencias entre los paquetes `core`, `search`, `ingest` y `web`; Spring MVC y Servlet solo en `web`; la web no usa el cliente de Elasticsearch |
 
 Las reglas de estilo y diseño (Java 25 con mesura, SOLID, métodos cortos, errores con códigos `EFX-*`, logging con

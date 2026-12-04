@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Elastiflix-Movies Java · PMD (versión 7.28.0)
+  Elastiflix-Movies Java · PMD (versión 7.30.0)
   Umbrales del proyecto: ./mvnw verify falla ante cualquier violación.
   Ver docs/convenciones-java.md, sección 14.
 -->

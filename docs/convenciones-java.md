@@ -311,7 +311,7 @@ SLF4J con un `private static final Logger LOG` por clase.
 
 ## 13. Ejemplos de referencia
 
-Estos ejemplos pasan Checkstyle 14.3.0 y PMD 7.28.0 con las configuraciones de `config/`
+Estos ejemplos pasan Checkstyle 14.5.0 y PMD 7.30.0 con las configuraciones de `config/`
 (verificado al redactar este documento).
 
 **Catálogo de códigos de error**

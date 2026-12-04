@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -20,13 +20,13 @@
 
     <properties>
         <java.version>25</java.version>
-        <checkstyle.version>14.3.0</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-        <pmd.version>7.28.0</pmd.version>
+        <pmd.version>7.30.0</pmd.version>
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <archunit.version>1.5.1</archunit.version>
-        <!-- Versión estable del plugin; Spring Boot no la gestiona. -->
-        <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
+        <!-- Spring Boot 4.2.0 gestiona la 3.6.3 con esta misma propiedad; aquí se sube a la 3.7.0. -->
+        <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <!-- Vacío: CopySpreadIT se omite. -Deval.copies=true la ejecuta. -->
         <eval.copies></eval.copies>
     </properties>
