@@ -142,9 +142,10 @@ Abreviaturas permitidas en nombres: `RRF`, `BM25`, `KNN`, `CSV`, `JSON`, `NDJSON
 - **Configuración tipada:** `@ConfigurationProperties` sobre `record` con `@Validated`; prohibido
   `@Value` disperso. Prefijo `elastiflix.*` para lo propio y `spring.*` para lo de Boot.
 - **Secretos** solo por variables de entorno o archivos locales; nunca en `application.yml` ni en el código
-  (regla `JM-SEC-01`). `spring.config.import` carga `optional:file:.env[.dotenv]` y después
-  `optional:file:.env.local[.dotenv]` con `DotenvPropertySourceLoader`: los valores se interpretan como en Bash, las
-  comillas exteriores no forman parte del valor, `.env.local` gana entre archivos y el entorno del proceso gana a ambos.
+  (regla `JM-SEC-01`). `spring.config.import` carga `optional:file:.cluster/elasticsearch.env[.dotenv]`,
+  `optional:file:.env[.dotenv]` y después `optional:file:.env.local[.dotenv]` con `DotenvPropertySourceLoader`: los
+  valores se interpretan como en Bash, las comillas exteriores no forman parte del valor y la prioridad de menor a mayor
+  es `.cluster/elasticsearch.env` < `.env` < `.env.local` < entorno del proceso.
 - **Dónde va Spring:** `core`, `search` e `ingest` pueden usar `spring-context` (`@Service`,
   `@Configuration`) pero **no** Spring MVC, Servlet ni Thymeleaf; eso solo vive en el paquete `web`. El proyecto es
   un solo módulo de Maven, así que lo impide `ArchitectureTest`, no el classpath.
@@ -153,8 +154,8 @@ Abreviaturas permitidas en nombres: `RRF`, `BM25`, `KNN`, `CSV`, `JSON`, `NDJSON
 - **Manejo global de errores:** un `@ControllerAdvice` traduce `ElastiflixException` a una página o
   respuesta con el código y el mensaje del catálogo.
 - **Hilos virtuales:** `spring.threads.virtual.enabled=true`.
-- **Actuator:** `health` expuesto, con un indicador propio de Elasticsearch que alimenta el
-  indicador «Conectado · Elasticsearch» del header, y otro de TEI (`tei`).
+- **Actuator:** `health` expuesto (con sonda `liveness` habilitada para el contenedor), con un indicador propio de
+  Elasticsearch que alimenta el indicador «Conectado · Elasticsearch» del header, y otro de TEI (`tei`).
 - **Starters de Spring Boot 4:** `spring-boot-starter-webmvc` (no `-web`), `spring-boot-starter-thymeleaf`,
   `spring-boot-starter-actuator`, `spring-boot-starter-validation`, `spring-boot-starter-elasticsearch`;
   para MockMvc, `spring-boot-starter-webmvc-test`. `HealthIndicator` está en
@@ -253,9 +254,10 @@ SLF4J con un `private static final Logger LOG` por clase.
 - **Unitarias** (`*Test`, Surefire): sin red ni Elasticsearch; el cliente de Elasticsearch y TEI se sustituyen
   por dobles.
 - **Integración** (`*IT`, Failsafe, **perfil de Maven** `it`: `./mvnw verify -Pit`): contra el
-  Elasticsearch local configurado en `.env` / `.env.local` y con TEI en marcha. Todas usan `ElastiflixApplication`
-  (`@SpringBootTest`) y el `application.yml` de la aplicación, que importa ambos archivos con `[.dotenv]` desde la
-  raíz del repo, donde trabajan Maven, Surefire y Failsafe.
+  Elasticsearch local del stack de `compose.yml` (`.cluster/elasticsearch.env`) o el configurado en `.env` /
+  `.env.local`, y con TEI en marcha. Todas usan `ElastiflixApplication` (`@SpringBootTest`) y el `application.yml` de la
+  aplicación, que importa los tres archivos con `[.dotenv]` desde la raíz del repo, donde trabajan Maven, Surefire y
+  Failsafe.
   - Las unitarias no necesitan `.env` ni red: JUnit puro o `ApplicationContextRunner`; las de web con
     contexto (`@WebMvcTest`) pasan URL y API key ficticias en `properties` y simulan las fachadas.
   - Los fixtures se leen desde `elasticsearch/fixtures/`, relativo a la raíz del repo.

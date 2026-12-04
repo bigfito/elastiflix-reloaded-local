@@ -40,60 +40,63 @@ nDCG usa la calificación completa. Una película sin calificar cuenta como no r
 
 ## Medición actual · Qwen3-Embedding-0.6B
 
-Corrida de `CopySpreadIT` el 2026-12-02 sobre el catálogo reconstruido `elastiflix-reloaded-20261203-024733`
-(Elasticsearch 9.5.7 local, las 40 consultas, 6 899 películas y Qwen3-Embedding-0.6B servido por TEI). Cada cifra es
-el rango entre la primaria (`es01`) y la réplica (`es03`); si coinciden al redondear a tres decimales, se muestra un
-solo valor. Cada copia tiene su propio grafo HNSW. Las `bm25_*` y `knn_*` se calcularon con `RankMetrics` sobre la
-lista de esa copia, y las `rrf_*` con `_msearch`, `RrfFusion` y `RankMetrics`.
+Corrida de `CopySpreadIT` el 2026-12-04 sobre el catálogo reconstruido `elastiflix-reloaded-20261204-202843` en el
+clúster de 3 nodos de `compose.yml` (Elasticsearch 9.5.7 local, las 40 consultas, 6 899 películas y
+Qwen3-Embedding-0.6B servido por TEI). En las cuatro métricas, cada cifra es el rango entre la primaria (`es01`) y la
+réplica (`es02`); si coinciden al redondear a tres decimales, se muestra un solo valor. Cada copia tiene su propio grafo
+HNSW. Las `bm25_*` y `knn_*` se calcularon con `RankMetrics` sobre la lista de esa copia, y las `rrf_*` con `_msearch`,
+`RrfFusion` y `RankMetrics`. Los conteos `Correcta 1.º / Top 5 / Top 10` y el desglose por tipo de consulta muestran el
+rango observado en las cuatro corridas de `RelevanceIT` sobre ese mismo índice.
 
 | Configuración | MRR@10 | P@10 | Recall@10 | nDCG@10 | Correcta 1.º | Top 5 | Top 10 |
 |---|---|---|---|---|---|---|---|
-| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 | 5 | 5 | 5 |
-| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.118 | 5 | 5 | 5 |
-| `bm25_plot` | 0.330–0.331 | 0.065 | 0.403 | 0.303–0.304 | 10 | 17 | 19 |
-| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 | 11 | 24 | 29 |
-| `knn_plot_512` | 0.571 | 0.103 | 0.664 | 0.524 | 16 | 28 | 30 |
-| `knn_plot_1024` | 0.528 | 0.110–0.113 | 0.700–0.703 | 0.507–0.509 | 14 | 27 | 32 |
-| `rrf_title_knn256` | 0.304 | 0.078 | 0.491 | 0.305 | 7 | 16 | 22 |
-| `rrf_title_knn1024` | 0.322–0.334 | 0.085 | 0.539 | 0.341–0.346 | 7–8 | 17 | 26 |
-| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450 | 15 | 24 | 29 |
-| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 | 17 | 24 | 30 |
+| `bm25_title` | 0.125 | 0.023–0.025 | 0.114–0.117 | 0.115–0.116 | 5 | 5 | 5 |
+| `bm25_multi_match` | 0.125 | 0.023–0.025 | 0.114–0.117 | 0.117–0.118 | 5 | 5 | 5 |
+| `bm25_plot` | 0.330 | 0.065 | 0.403 | 0.303 | 10 | 17 | 19 |
+| `knn_plot_256` | 0.484–0.485 | 0.098 | 0.636 | 0.447 | 11 | 24 | 29 |
+| `knn_plot_512` | 0.546–0.571 | 0.100–0.103 | 0.639–0.664 | 0.501–0.524 | 15–16 | 27–28 | 29–30 |
+| `knn_plot_1024` | 0.528 | 0.110 | 0.700 | 0.507 | 14 | 27 | 32 |
+| `rrf_title_knn256` | 0.304–0.305 | 0.078 | 0.491 | 0.306 | 7 | 16 | 22 |
+| `rrf_title_knn1024` | 0.321 | 0.085 | 0.539 | 0.340 | 7 | 17 | 26 |
+| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450–0.451 | 15 | 24 | 29 |
+| `rrf_plot_knn1024` | 0.520–0.521 | 0.098 | 0.644 | 0.481–0.482 | 17 | 24 | 30 |
 
 nDCG@10 por tipo de consulta:
 
 | Configuración | es · trama (15) | en · trama (15) | es · título (5) | en · título (5) |
 |---|---|---|---|---|
-| `bm25_title` | 0.000 | 0.002 | 0.000 | 0.921 |
-| `bm25_multi_match` | 0.007 | 0.000 | 0.000 | 0.921 |
-| `bm25_plot` | 0.000 | 0.595 | 0.000 | 0.641–0.642 |
-| `knn_plot_256` | 0.448 | 0.514 | 0.017 | 0.673 |
-| `knn_plot_512` | 0.511 | 0.647 | 0.038 | 0.680 |
-| `knn_plot_1024` | 0.491 | 0.625 | 0.079–0.091 | 0.629–0.630 |
-| `rrf_title_knn256` | 0.254 | 0.265 | 0.015 | 0.867–0.868 |
-| `rrf_title_knn1024` | 0.276 | 0.337–0.338 | 0.039 | 0.852–0.888 |
-| `rrf_plot_knn256` | 0.272 | 0.665–0.666 | 0.006 | 0.781 |
-| `rrf_plot_knn1024` | 0.345 | 0.686 | 0.034 | 0.726–0.728 |
+| `bm25_title` | 0.000 | 0.002 | 0.000 | 0.914–0.921 |
+| `bm25_multi_match` | 0.007 | 0.000 | 0.000 | 0.914–0.921 |
+| `bm25_plot` | 0.000 | 0.595 | 0.000 | 0.641 |
+| `knn_plot_256` | 0.448 | 0.514–0.515 | 0.017 | 0.673 |
+| `knn_plot_512` | 0.450–0.511 | 0.647 | 0.038 | 0.680 |
+| `knn_plot_1024` | 0.491 | 0.625 | 0.079 | 0.629 |
+| `rrf_title_knn256` | 0.257 | 0.265 | 0.015 | 0.867 |
+| `rrf_title_knn1024` | 0.276 | 0.335–0.336 | 0.039 | 0.846 |
+| `rrf_plot_knn256` | 0.272 | 0.665–0.667 | 0.006 | 0.781 |
+| `rrf_plot_knn1024` | 0.345 | 0.685–0.687 | 0.034 | 0.726 |
 
-- **Juicios pendientes.** 760 pares (consulta, película) de algún top 10 de las 10 configuraciones todavía no tienen
+- **Juicios pendientes.** 763 pares (consulta, película) de algún top 10 de las 10 configuraciones todavía no tienen
   juicio y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Es el contenido de `pending.jsonl`
-  de la corrida de `RelevanceIT` de esta misma fecha. Califícalos con ese archivo (ver «Cómo correrlo»).
+  de la última corrida de `RelevanceIT` de esta misma fecha. Califícalos con ese archivo (ver «Cómo correrlo»).
 - **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4, con
   jina-embeddings-v5-omni-small en Elasticsearch Serverless, dio 0.745 de nDCG@10 en `knn_plot_1024`.
-- **Mínimos.** Los de `thresholds.json` son la medición más baja entre las dos copias de
-  `elastiflix-reloaded-20261202-232935` y de `elastiflix-reloaded-20261203-024733` (2026-12-02), menos 0.05,
-  redondeada hacia abajo a 2 decimales. En `knn_plot_512` la peor copia del índice anterior dio 0.521 / 0.480 y las
-  dos copias del índice nuevo dieron 0.571 / 0.524.
+- **Mínimos.** Los de `thresholds.json` son el menor valor entre el mínimo vigente (fijado con las copias de
+  `elastiflix-reloaded-20261202-232935` y `elastiflix-reloaded-20261203-024733`) y el candidato de
+  `elastiflix-reloaded-20261204-202843` (2026-12-04: peor copia menos 0.05, redondeado hacia abajo a 2 decimales; regla
+  `final = min(actual, candidato)`). Ningún candidato del índice nuevo quedó por debajo de los mínimos vigentes, así que
+  `thresholds.json` no cambió; los rangos de posiciones de `VectorSearchIT` (`positions.md`) tampoco cambiaron.
 
-| Configuración | MRR anterior | MRR nuevo | nDCG anterior | nDCG nuevo |
+| Configuración | MRR vigente | Candidato 2026-12-04 | nDCG vigente | Candidato 2026-12-04 |
 |---|---|---|---|---|
 | `bm25_title` | 0.07 | 0.07 | 0.06 | 0.06 |
 | `bm25_multi_match` | 0.07 | 0.07 | 0.06 | 0.06 |
 | `bm25_plot` | 0.28 | 0.28 | 0.25 | 0.25 |
 | `knn_plot_256` | 0.43 | 0.43 | 0.39 | 0.39 |
-| `knn_plot_512` | 0.52 | 0.47 | 0.47 | 0.42 |
+| `knn_plot_512` | 0.47 | 0.49 | 0.42 | 0.45 |
 | `knn_plot_1024` | 0.47 | 0.47 | 0.45 | 0.45 |
 | `rrf_title_knn256` | 0.25 | 0.25 | 0.25 | 0.25 |
-| `rrf_title_knn1024` | 0.27 | 0.26 | 0.29 | 0.28 |
+| `rrf_title_knn1024` | 0.26 | 0.27 | 0.28 | 0.28 |
 | `rrf_plot_knn256` | 0.44 | 0.44 | 0.39 | 0.39 |
 | `rrf_plot_knn1024` | 0.47 | 0.47 | 0.43 | 0.43 |
 - **Criterio.** Desde la ronda 4, un cambio se acepta según las configuraciones `knn_*` y `rrf_title_knn*`;
@@ -128,7 +131,9 @@ alias en cada corrida.
 
 ## Cómo correrlo
 
-Necesita `.env` con el clúster local, TEI en marcha y el catálogo de referencia de 6 899 películas ([`data/`](../data/README.md)); con otro catálogo, la
+Necesita el stack de `compose.yml` en marcha —con lo que la prueba toma las credenciales de `.cluster/elasticsearch.env`
+automáticamente y llega a TEI en `127.0.0.1:8085`— (o `.env` apuntando a otro clúster local con TEI) y el catálogo de
+referencia de 6 899 películas ([`data/`](../data/README.md)); con otro catálogo, la
 prueba se omite y el build sale en verde igual: una medición vale solo si `target/eval/report.md` se
 reescribió en esa corrida y su tercera línea nombra el índice esperado. Solo lee: no crea ni borra índices.
 
@@ -159,9 +164,10 @@ No corre en un `./mvnw verify -Pit` normal. Después de reconstruir el catálogo
 ./mvnw verify -Pit -Dit.test=CopySpreadIT -Deval.copies=true
 ```
 
-Escribe `target/eval/copies.md` y `target/eval/copies.json`: las cuatro métricas por configuración y copia, la
-medición más baja y el mínimo que saldría de restarle 0.05 y redondear hacia abajo a 2 decimales. Para `bm25_*` y
-`knn_*` comprueba que `_rank_eval` coincida (< 0.001) con alguna de las copias. Solo lee.
+Escribe `target/eval/copies.md`, `target/eval/copies.json` y `target/eval/positions.md`: las cuatro métricas por
+configuración y copia, la medición más baja, el mínimo candidato que saldría de restarle 0.05 y redondear hacia abajo a
+2 decimales, y las posiciones de `VectorSearchIT` por copia. Para `bm25_*` y `knn_*` comprueba que `_rank_eval` coincida
+(< 0.001) con alguna de las copias. Solo lee.
 
 Si cambias el modelo, el mapping o una configuración y las métricas mejoran, sube los mínimos de `thresholds.json`:
 cada mínimo es la medición menos 0.05, redondeado hacia abajo a 2 decimales.
@@ -212,60 +218,63 @@ full rating. An unrated movie counts as not relevant.
 
 ## Current measurement · Qwen3-Embedding-0.6B
 
-`CopySpreadIT` run on 2026-12-02 over the rebuilt catalog `elastiflix-reloaded-20261203-024733` (local Elasticsearch
-9.5.7, the 40 queries, 6,899 movies, and Qwen3-Embedding-0.6B served by TEI). Each figure is the range between the
-primary (`es01`) and the replica (`es03`); a single value means the copies agreed after rounding to three decimals.
-Each copy has its own HNSW graph. `bm25_*` and `knn_*` were scored with `RankMetrics` on that copy's list, and `rrf_*`
-with `_msearch`, `RrfFusion`, and `RankMetrics`.
+`CopySpreadIT` run on 2026-12-04 over the rebuilt catalog `elastiflix-reloaded-20261204-202843` on the 3-node
+`compose.yml` cluster (local Elasticsearch 9.5.7, the 40 queries, 6,899 movies, and Qwen3-Embedding-0.6B served by TEI).
+For the four metrics, each figure is the range between the primary (`es01`) and the replica (`es02`); a single value
+means the copies agreed after rounding to three decimals. Each copy has its own HNSW graph. `bm25_*` and `knn_*` were
+scored with `RankMetrics` on that copy's list, and `rrf_*` with `_msearch`, `RrfFusion`, and `RankMetrics`. The
+`Correct 1st / Top 5 / Top 10` counts and the breakdown by query type show the range observed across the four
+`RelevanceIT` runs on that same index.
 
 | Configuration | MRR@10 | P@10 | Recall@10 | nDCG@10 | Correct 1st | Top 5 | Top 10 |
 |---|---|---|---|---|---|---|---|
-| `bm25_title` | 0.125 | 0.025 | 0.117 | 0.116 | 5 | 5 | 5 |
-| `bm25_multi_match` | 0.125 | 0.025 | 0.117 | 0.118 | 5 | 5 | 5 |
-| `bm25_plot` | 0.330–0.331 | 0.065 | 0.403 | 0.303–0.304 | 10 | 17 | 19 |
-| `knn_plot_256` | 0.484 | 0.098 | 0.636 | 0.447 | 11 | 24 | 29 |
-| `knn_plot_512` | 0.571 | 0.103 | 0.664 | 0.524 | 16 | 28 | 30 |
-| `knn_plot_1024` | 0.528 | 0.110–0.113 | 0.700–0.703 | 0.507–0.509 | 14 | 27 | 32 |
-| `rrf_title_knn256` | 0.304 | 0.078 | 0.491 | 0.305 | 7 | 16 | 22 |
-| `rrf_title_knn1024` | 0.322–0.334 | 0.085 | 0.539 | 0.341–0.346 | 7–8 | 17 | 26 |
-| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450 | 15 | 24 | 29 |
-| `rrf_plot_knn1024` | 0.520 | 0.098 | 0.644 | 0.482 | 17 | 24 | 30 |
+| `bm25_title` | 0.125 | 0.023–0.025 | 0.114–0.117 | 0.115–0.116 | 5 | 5 | 5 |
+| `bm25_multi_match` | 0.125 | 0.023–0.025 | 0.114–0.117 | 0.117–0.118 | 5 | 5 | 5 |
+| `bm25_plot` | 0.330 | 0.065 | 0.403 | 0.303 | 10 | 17 | 19 |
+| `knn_plot_256` | 0.484–0.485 | 0.098 | 0.636 | 0.447 | 11 | 24 | 29 |
+| `knn_plot_512` | 0.546–0.571 | 0.100–0.103 | 0.639–0.664 | 0.501–0.524 | 15–16 | 27–28 | 29–30 |
+| `knn_plot_1024` | 0.528 | 0.110 | 0.700 | 0.507 | 14 | 27 | 32 |
+| `rrf_title_knn256` | 0.304–0.305 | 0.078 | 0.491 | 0.306 | 7 | 16 | 22 |
+| `rrf_title_knn1024` | 0.321 | 0.085 | 0.539 | 0.340 | 7 | 17 | 26 |
+| `rrf_plot_knn256` | 0.494 | 0.095 | 0.619 | 0.450–0.451 | 15 | 24 | 29 |
+| `rrf_plot_knn1024` | 0.520–0.521 | 0.098 | 0.644 | 0.481–0.482 | 17 | 24 | 30 |
 
 nDCG@10 by query type:
 
 | Configuration | es · plot (15) | en · plot (15) | es · title (5) | en · title (5) |
 |---|---|---|---|---|
-| `bm25_title` | 0.000 | 0.002 | 0.000 | 0.921 |
-| `bm25_multi_match` | 0.007 | 0.000 | 0.000 | 0.921 |
-| `bm25_plot` | 0.000 | 0.595 | 0.000 | 0.641–0.642 |
-| `knn_plot_256` | 0.448 | 0.514 | 0.017 | 0.673 |
-| `knn_plot_512` | 0.511 | 0.647 | 0.038 | 0.680 |
-| `knn_plot_1024` | 0.491 | 0.625 | 0.079–0.091 | 0.629–0.630 |
-| `rrf_title_knn256` | 0.254 | 0.265 | 0.015 | 0.867–0.868 |
-| `rrf_title_knn1024` | 0.276 | 0.337–0.338 | 0.039 | 0.852–0.888 |
-| `rrf_plot_knn256` | 0.272 | 0.665–0.666 | 0.006 | 0.781 |
-| `rrf_plot_knn1024` | 0.345 | 0.686 | 0.034 | 0.726–0.728 |
+| `bm25_title` | 0.000 | 0.002 | 0.000 | 0.914–0.921 |
+| `bm25_multi_match` | 0.007 | 0.000 | 0.000 | 0.914–0.921 |
+| `bm25_plot` | 0.000 | 0.595 | 0.000 | 0.641 |
+| `knn_plot_256` | 0.448 | 0.514–0.515 | 0.017 | 0.673 |
+| `knn_plot_512` | 0.450–0.511 | 0.647 | 0.038 | 0.680 |
+| `knn_plot_1024` | 0.491 | 0.625 | 0.079 | 0.629 |
+| `rrf_title_knn256` | 0.257 | 0.265 | 0.015 | 0.867 |
+| `rrf_title_knn1024` | 0.276 | 0.335–0.336 | 0.039 | 0.846 |
+| `rrf_plot_knn256` | 0.272 | 0.665–0.667 | 0.006 | 0.781 |
+| `rrf_plot_knn1024` | 0.345 | 0.685–0.687 | 0.034 | 0.726 |
 
-- **Pending judgments.** 760 (query, movie) pairs in some top 10 across the 10 configurations have no judgment yet and
-  count as not relevant, so Qwen3 may be somewhat under-measured. This is the `pending.jsonl` content from the
+- **Pending judgments.** 763 (query, movie) pairs in some top 10 across the 10 configurations have no judgment yet and
+  count as not relevant, so Qwen3 may be somewhat under-measured. This is the `pending.jsonl` content from the last
   `RelevanceIT` run on the same date. Rate those pairs with that file (see «How to run it»).
 - **Against the previous model.** On this harness Qwen3 is clearly below it: the M4 measurement of quality round 4,
   with the previous model, gave an nDCG@10 of 0.745 for `knn_plot_1024`.
-- **Minimums.** The ones in `thresholds.json` are the lowest measurement across both copies of
-  `elastiflix-reloaded-20261202-232935` and of `elastiflix-reloaded-20261203-024733` (2026-12-02), minus 0.05, rounded
-  down to 2 decimals. For `knn_plot_512` the worst copy of the previous index scored 0.521 / 0.480, and both copies of
-  the new index scored 0.571 / 0.524.
+- **Minimums.** The ones in `thresholds.json` are the smaller value between the current minimum (set from both copies of
+  `elastiflix-reloaded-20261202-232935` and `elastiflix-reloaded-20261203-024733`) and the candidate from
+  `elastiflix-reloaded-20261204-202843` (2026-12-04: worst copy minus 0.05, rounded down to 2 decimals; rule
+  `final = min(current, candidate)`). None of the new index's candidates fell below the current minimums, so
+  `thresholds.json` did not change; the position ranges in `VectorSearchIT` (`positions.md`) did not change either.
 
-| Configuration | Previous MRR | New MRR | Previous nDCG | New nDCG |
+| Configuration | Current MRR | 2026-12-04 candidate | Current nDCG | 2026-12-04 candidate |
 |---|---|---|---|---|
 | `bm25_title` | 0.07 | 0.07 | 0.06 | 0.06 |
 | `bm25_multi_match` | 0.07 | 0.07 | 0.06 | 0.06 |
 | `bm25_plot` | 0.28 | 0.28 | 0.25 | 0.25 |
 | `knn_plot_256` | 0.43 | 0.43 | 0.39 | 0.39 |
-| `knn_plot_512` | 0.52 | 0.47 | 0.47 | 0.42 |
+| `knn_plot_512` | 0.47 | 0.49 | 0.42 | 0.45 |
 | `knn_plot_1024` | 0.47 | 0.47 | 0.45 | 0.45 |
 | `rrf_title_knn256` | 0.25 | 0.25 | 0.25 | 0.25 |
-| `rrf_title_knn1024` | 0.27 | 0.26 | 0.29 | 0.28 |
+| `rrf_title_knn1024` | 0.26 | 0.27 | 0.28 | 0.28 |
 | `rrf_plot_knn256` | 0.44 | 0.44 | 0.39 | 0.39 |
 | `rrf_plot_knn1024` | 0.47 | 0.47 | 0.43 | 0.43 |
 - **Criterion.** Since quality round 4, a change is accepted on the `knn_*` and `rrf_title_knn*` configurations;
@@ -293,7 +302,9 @@ alias on each run.
 
 ## How to run it
 
-It needs `.env` with the local cluster, TEI running, and the 6,899-movie reference catalog ([`data/`](../data/README.md)); with any other catalog the test
+It needs the `compose.yml` stack running—so the test picks up credentials from `.cluster/elasticsearch.env`
+automatically and reaches TEI on `127.0.0.1:8085`—(or `.env` pointing to another local cluster with TEI) and the
+6,899-movie reference catalog ([`data/`](../data/README.md)); with any other catalog the test
 is skipped and the build still ends green: a measurement only counts if `target/eval/report.md` was rewritten
 in that run and its third line names the expected index. It only reads: it never creates or deletes indices.
 
@@ -324,9 +335,10 @@ It does not run in a normal `./mvnw verify -Pit`. After rebuilding the catalog:
 ./mvnw verify -Pit -Dit.test=CopySpreadIT -Deval.copies=true
 ```
 
-It writes `target/eval/copies.md` and `target/eval/copies.json`: the four metrics per configuration and copy, the lowest
-measurement, and the minimum that results from subtracting 0.05 and rounding down to 2 decimals. For `bm25_*` and
-`knn_*` it checks that `_rank_eval` matches (< 0.001) one of the copies. It only reads.
+It writes `target/eval/copies.md`, `target/eval/copies.json`, and `target/eval/positions.md`: the four metrics per
+configuration and copy, the lowest measurement, the candidate minimum that results from subtracting 0.05 and rounding
+down to 2 decimals, and the `VectorSearchIT` positions per copy. For `bm25_*` and `knn_*` it checks that `_rank_eval`
+matches (< 0.001) one of the copies. It only reads.
 
 If you change the model, the mapping, or a configuration and the metrics improve, raise the minimums in
 `thresholds.json`: each minimum is the measurement minus 0.05, rounded down to 2 decimals. If they drop on purpose, explain the change in the commit. The minimums leave a margin because k-NN

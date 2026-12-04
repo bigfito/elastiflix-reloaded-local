@@ -31,7 +31,7 @@ aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 
 
    ```bash
    ELASTIFLIX_INDEX_ALIAS=elastiflix-it-sincatalogo SERVER_PORT=8090 \
-     java -jar target/elastiflix-reloaded-0.1.0-SNAPSHOT.jar   # lee ELASTICSEARCH_URL y la API key de .env
+     java -jar target/elastiflix-reloaded-0.1.0-SNAPSHOT.jar   # lee .cluster/elasticsearch.env o .env
    BASE_URL=http://localhost:8089 NO_CATALOG_URL=http://localhost:8090 npm test
    ```
 
@@ -49,12 +49,13 @@ aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 
 ## Capturas
 
 `npm run capturas` regenera las 22 imágenes de `docs/capturas/` con Chromium, ventana de 1440 px y página completa. No
-forma parte de `npm test`. Necesita la aplicación en marcha con el catálogo de 6 899 películas y TEI saludable:
+forma parte de `npm test`. Necesita la aplicación en marcha con el catálogo de 6 899 películas y TEI saludable (por
+ejemplo, el stack de `compose.yml` en `http://localhost:8080`, que es el `BASE_URL` por defecto):
 
 ```bash
 npm install
 npx playwright install chromium
-BASE_URL=http://localhost:8090 npm run capturas
+BASE_URL=http://localhost:8080 npm run capturas
 ```
 
 El script usa las consultas y estados de la tabla «Capturas» de los README. Sube y valida `data/elastiflix-reloaded_01.csv`

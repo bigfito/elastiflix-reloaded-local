@@ -1,5 +1,10 @@
 flowchart LR
-  %% Ciclo de la ronda 4 (noviembre de 2026). Hoy se aplica al catálogo del Elasticsearch local.
+  %% Ciclo de la ronda 4 (noviembre de 2026). Hoy se aplica sobre el stack unificado de compose.yml.
+  subgraph stack["Stack local · compose.yml (elastiflix-reloaded)"]
+    direction LR
+    s_setup["setup<br/>CA y certificados"] --> s_es["es01–es03 · ES 9.5.7<br/>127.0.0.1:9201"] --> s_key["es-apikey<br/>.cluster/elasticsearch.env"] --> s_kb["kibana (:5602)<br/>y app (:8080)"]
+    s_tei["tei / tei-cpu (:8085)<br/>Qwen3-Embedding-0.6B"] -.-> s_kb
+  end
   owner(["Dueña del proyecto<br/>aprobación con texto literal<br/>BITACORA.md §3"])
   wiki(["Wikipedia en inglés<br/>imdb_id → Wikidata P345 → enwiki"])
 
@@ -17,7 +22,7 @@ flowchart LR
   subgraph stg["2 Staging · alias elastiflix-dq-staging · H-1"]
     direction TB
     cargar["cargar.py<br/>bulk _01 · append _02…_07<br/>se niega a cargar elastiflix-reloaded"]
-    app["App local · puerto 8081<br/>ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging"]
+    app["App local · puerto 8081<br/>ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging<br/>lee .cluster/elasticsearch.env"]
     jobs["Trabajo de importación<br/>bulk: ImportJob · temporal · swap de alias<br/>append: AppendJob · lotes por el alias"]
     idxstg[("elastiflix-dq-staging-AAAAMMDD-HHMMSS<br/>plot_256/512/1024 con TEI · Qwen3")]
     espy["es.py<br/>escribe solo en elastiflix-dq-staging*<br/>con DQ_PERMITIR_ESCRITURA=1"]
@@ -38,7 +43,7 @@ flowchart LR
     direction TB
     checks["Comprobaciones<br/>6 899 películas · mapping fiel<br/>tres vectores en todas · es.aprobada H-2"]
     swap["POST /_aliases atómico<br/>elastiflix-reloaded → índice de staging<br/>le quita elastiflix-dq-staging"]
-    prod[("Alias elastiflix-reloaded<br/>catálogo vigente · app local y .env")]
+    prod[("Alias elastiflix-reloaded<br/>catálogo vigente · es01–es03 y app en compose.yml")]
     medirprod["RelevanceIT sobre el catálogo vigente<br/>igual a staging ±0.02"]
   end
 
