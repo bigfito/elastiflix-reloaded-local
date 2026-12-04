@@ -8,6 +8,9 @@
 # Maven Wrapper (debe ejecutarse en Git Bash, WSL, macOS y Linux)
 mvnw text eol=lf
 
+# Scripts del compose: bash dentro de los contenedores
+docker/*.sh text eol=lf
+
 # Fixtures: se conservan byte a byte (el CSV usa \r\n entre filas y \n dentro de celdas)
 elasticsearch/fixtures/** -text
 data/*.json -text

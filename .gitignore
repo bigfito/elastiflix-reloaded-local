@@ -5,6 +5,9 @@
 *.p12
 *.jks
 
+# Clúster local generado por compose (CA, certificados de nodo y API key)
+.cluster/
+
 # Maven
 target/
 

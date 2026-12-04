@@ -32,6 +32,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class LocalConfigurationTest {
 
+    private static final String[] EXAMPLE_KEYS = {
+            "ELASTIFLIX_INDEX_ALIAS", "ELASTIFLIX_EMBEDDING_MODEL_LABEL", "ELASTIFLIX_TEI_URL",
+            "ELASTIFLIX_TEI_QUERY_INSTRUCTION", "ELASTIFLIX_TEI_CONNECT_TIMEOUT",
+            "ELASTIFLIX_TEI_RESPONSE_TIMEOUT", "ELASTIFLIX_INGEST_BATCH_SIZE",
+            "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT",
+            "COMPOSE_PROFILES", "STACK_VERSION", "CLUSTER_NAME", "LICENSE",
+            "ELASTIC_PASSWORD", "KIBANA_PASSWORD",
+            "KIBANA_SECURITY_ENCRYPTION_KEY", "KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY",
+            "KIBANA_REPORTING_ENCRYPTION_KEY",
+            "ES_PORT", "KIBANA_PORT", "TEI_PORT", "APP_PORT",
+            "ES_MEM_LIMIT", "KB_MEM_LIMIT"
+    };
+
     private static final String CLUSTER_FILE = """
             ELASTICSEARCH_URL=https://cluster.invalid:9201
             ELASTICSEARCH_API_KEY=cluster-test
@@ -141,11 +154,7 @@ class LocalConfigurationTest {
                 .contains("# ELASTICSEARCH_URL=https://localhost:9200")
                 .contains("# ELASTICSEARCH_API_KEY=")
                 .contains("# ELASTICSEARCH_CA_CERT=");
-        assertThat(example.getPropertyNames()).containsExactlyInAnyOrder(
-                "ELASTIFLIX_INDEX_ALIAS", "ELASTIFLIX_EMBEDDING_MODEL_LABEL", "ELASTIFLIX_TEI_URL",
-                "ELASTIFLIX_TEI_QUERY_INSTRUCTION", "ELASTIFLIX_TEI_CONNECT_TIMEOUT",
-                "ELASTIFLIX_TEI_RESPONSE_TIMEOUT", "ELASTIFLIX_INGEST_BATCH_SIZE",
-                "ELASTIFLIX_POSTER_BASE_URL", "SERVER_PORT");
+        assertThat(example.getPropertyNames()).containsExactlyInAnyOrder(EXAMPLE_KEYS);
         assertThat(example.getProperty("ELASTIFLIX_INDEX_ALIAS")).isEqualTo("elastiflix-reloaded");
         assertThat(example.getProperty("ELASTIFLIX_EMBEDDING_MODEL_LABEL")).isEqualTo("Qwen3-Embedding-0.6B");
         assertThat(example.getProperty("ELASTIFLIX_TEI_URL")).isEqualTo("http://127.0.0.1:8085");
@@ -154,6 +163,34 @@ class LocalConfigurationTest {
         assertThat(example.getProperty("ELASTIFLIX_TEI_CONNECT_TIMEOUT")).isEqualTo("5s");
         assertThat(example.getProperty("ELASTIFLIX_TEI_RESPONSE_TIMEOUT")).isEqualTo("30s");
         assertThat(example.getProperty("SERVER_PORT")).isEqualTo("8080");
+    }
+
+    @Test
+    @DisplayName("la plantilla deja el clúster propio con límites, puertos y claves de relleno")
+    void shouldDocumentTheClusterSectionWithPlaceholders() throws IOException {
+        // given
+        Resource template = new FileSystemResource(Path.of(".env.example"));
+
+        // when
+        EnumerablePropertySource<?> example =
+                (EnumerablePropertySource<?>) new DotenvPropertySourceLoader().load("example", template).getFirst();
+
+        // then
+        assertThat(example.getProperty("COMPOSE_PROFILES")).isEqualTo("gpu");
+        assertThat(example.getProperty("STACK_VERSION")).isEqualTo("9.5.7");
+        assertThat(example.getProperty("CLUSTER_NAME")).isEqualTo("elastiflix-reloaded");
+        assertThat(example.getProperty("LICENSE")).isEqualTo("basic");
+        assertThat(example.getProperty("ES_PORT")).isEqualTo("9201");
+        assertThat(example.getProperty("KIBANA_PORT")).isEqualTo("5602");
+        assertThat(example.getProperty("TEI_PORT")).isEqualTo("8085");
+        assertThat(example.getProperty("APP_PORT")).isEqualTo("8080");
+        assertThat(example.getProperty("ES_MEM_LIMIT")).isEqualTo("3221225472");
+        assertThat(example.getProperty("KB_MEM_LIMIT")).isEqualTo("2147483648");
+        assertThat(example.getProperty("ELASTIC_PASSWORD")).isEqualTo("cambia-esta-contrasena");
+        assertThat(example.getProperty("KIBANA_PASSWORD")).isEqualTo("cambia-esta-contrasena");
+        assertThat((String) example.getProperty("KIBANA_SECURITY_ENCRYPTION_KEY")).hasSizeGreaterThanOrEqualTo(32);
+        assertThat((String) example.getProperty("KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY")).hasSizeGreaterThanOrEqualTo(32);
+        assertThat((String) example.getProperty("KIBANA_REPORTING_ENCRYPTION_KEY")).hasSizeGreaterThanOrEqualTo(32);
     }
 
     @Test

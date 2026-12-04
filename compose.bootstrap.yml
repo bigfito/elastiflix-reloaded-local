@@ -1,0 +1,12 @@
+# Solo el primer arranque. Los arranques siguientes usan compose.yml sin este archivo:
+# cluster.initial_master_nodes impide que un nodo ya formado vuelva a elegir maestros.
+services:
+  es01:
+    environment:
+      cluster.initial_master_nodes: "es01,es02,es03"
+  es02:
+    environment:
+      cluster.initial_master_nodes: "es01,es02,es03"
+  es03:
+    environment:
+      cluster.initial_master_nodes: "es01,es02,es03"

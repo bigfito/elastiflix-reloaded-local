@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Crea la API key de la aplicación y la escribe en /cluster/elasticsearch.env.
+# Si el archivo ya existe y la key autentica, termina sin crear otra. No imprime la key.
+set -euo pipefail
+
+cd /usr/share/elasticsearch
+
+if [ -z "${ELASTIC_PASSWORD:-}" ]; then
+  echo "Falta ELASTIC_PASSWORD." >&2
+  exit 1
+fi
+if [ -z "${ES_PORT:-}" ]; then
+  echo "Falta ES_PORT." >&2
+  exit 1
+fi
+
+CA=config/certs/ca/ca.crt
+BASE=https://es01:9200
+ENV_FILE=/cluster/elasticsearch.env
+
+if [ ! -r "$CA" ]; then
+  echo "No se puede leer la CA. El clúster no se formó o setup no terminó." >&2
+  exit 1
+fi
+
+echo "Esperando a Elasticsearch."
+until curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 \
+  --cacert "$CA" "$BASE" | grep -q '^401$'; do
+  sleep 5
+done
+
+key_authenticates() {
+  local key="$1"
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 20 \
+    --cacert "$CA" -H "Authorization: ApiKey ${key}" "${BASE}/_security/_authenticate")
+  [ "$code" = "200" ]
+}
+
+if [ -f "$ENV_FILE" ]; then
+  existing=$(sed -n 's/^ELASTICSEARCH_API_KEY=//p' "$ENV_FILE" | head -n 1)
+  existing=${existing%$'\r'}
+  if [ -n "$existing" ] && key_authenticates "$existing"; then
+    echo "La API key existente autentica. No se crea otra."
+    exit 0
+  fi
+fi
+
+echo "Creando la API key de la aplicación."
+cat > /tmp/es-apikey.json <<'EOF'
+{
+  "name": "elastiflix-reloaded-app",
+  "role_descriptors": {
+    "elastiflix-reloaded-app": {
+      "cluster": ["monitor", "cancel_task"],
+      "indices": [
+        {
+          "names": ["elastiflix-*"],
+          "privileges": [
+            "create_index",
+            "delete_index",
+            "read",
+            "write",
+            "view_index_metadata",
+            "manage"
+          ]
+        }
+      ]
+    }
+  }
+}
+EOF
+
+encoded=""
+attempt=0
+while [ "$attempt" -lt 12 ]; do
+  attempt=$((attempt + 1))
+  response=$(curl -s --connect-timeout 5 --max-time 30 --cacert "$CA" \
+    -u "elastic:${ELASTIC_PASSWORD}" \
+    -H "Content-Type: application/json" \
+    -X POST "${BASE}/_security/api_key" \
+    -d @/tmp/es-apikey.json || true)
+  encoded=$(printf '%s' "$response" | sed -n 's/.*"encoded"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+  if [ -n "$encoded" ]; then
+    break
+  fi
+  echo "Elasticsearch aún no acepta la API key. Reintento ${attempt}."
+  sleep 10
+done
+rm -f /tmp/es-apikey.json
+
+if [ -z "$encoded" ]; then
+  echo "No se pudo crear la API key." >&2
+  exit 1
+fi
+
+mkdir -p /cluster
+tmp=$(mktemp /cluster/.elasticsearch.env.XXXXXX)
+cat > "$tmp" <<EOF
+ELASTICSEARCH_URL=https://localhost:${ES_PORT}
+ELASTICSEARCH_API_KEY=${encoded}
+ELASTICSEARCH_CA_CERT=.cluster/certs/ca/ca.crt
+EOF
+chmod 755 /cluster
+chmod 644 "$tmp"
+mv "$tmp" "$ENV_FILE"
+chmod 644 "$ENV_FILE"
+unset encoded response existing
+echo "API key creada."

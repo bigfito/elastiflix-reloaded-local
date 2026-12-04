@@ -1,0 +1,253 @@
+# Stack local: Elasticsearch 9.5.7 (3 nodos, licencia basic, TLS), Kibana, TEI y la aplicación.
+# Proyecto: elastiflix-reloaded. Sin container_name, para no chocar con otro clúster de la máquina.
+#
+# Primer arranque (forma el clúster; hace falta una sola vez por volúmenes nuevos):
+#   docker compose -f compose.yml -f compose.bootstrap.yml --env-file .env up -d
+# Arranque normal, variante GPU (COMPOSE_PROFILES=gpu, el valor de .env.example):
+#   docker compose --env-file .env up -d
+# Variante CPU (solo tei-cpu; su alias de red es tei, así la app sigue usando http://tei:80):
+#   COMPOSE_PROFILES=cpu docker compose --env-file .env up -d
+# No actives gpu y cpu a la vez: los dos publican el mismo puerto del host.
+#
+# Contraseñas, claves de Kibana, puertos y límites salen de .env (plantilla en .env.example).
+
+name: elastiflix-reloaded
+
+x-es-node: &es-node
+  image: "docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION:-9.5.7}"
+  mem_limit: "${ES_MEM_LIMIT:-3221225472}"
+  ulimits:
+    memlock:
+      soft: -1
+      hard: -1
+  restart: unless-stopped
+  healthcheck:
+    test:
+      [
+        "CMD-SHELL",
+        "curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 --cacert config/certs/ca/ca.crt https://localhost:9200 | grep -q 401",
+      ]
+    interval: 10s
+    timeout: 10s
+    retries: 120
+
+x-es-env: &es-env
+  cluster.name: "${CLUSTER_NAME:-elastiflix-reloaded}"
+  ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"
+  bootstrap.memory_lock: "true"
+  xpack.security.enabled: "true"
+  xpack.security.http.ssl.enabled: "true"
+  xpack.security.transport.ssl.enabled: "true"
+  xpack.security.transport.ssl.verification_mode: certificate
+  xpack.license.self_generated.type: "${LICENSE:-basic}"
+  xpack.ml.use_auto_machine_memory_percent: "true"
+
+x-tei: &tei
+  restart: unless-stopped
+  ports:
+    - "127.0.0.1:${TEI_PORT:-8085}:80"
+  volumes:
+    - tei-models:/data
+  command:
+    - --model-id
+    - Qwen/Qwen3-Embedding-0.6B
+    - --max-client-batch-size
+    - "32"
+  healthcheck:
+    test: ["CMD-SHELL", "curl -sf --connect-timeout 5 --max-time 10 http://localhost:80/health"]
+    interval: 10s
+    timeout: 10s
+    retries: 40
+    start_period: 180s
+
+services:
+  setup:
+    image: "docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION:-9.5.7}"
+    user: "0"
+    restart: "no"
+    mem_limit: 512m
+    entrypoint: ["bash", "/usr/local/bin/setup.sh"]
+    environment:
+      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"
+      KIBANA_PASSWORD: "${KIBANA_PASSWORD}"
+    volumes:
+      - ./.cluster/certs:/usr/share/elasticsearch/config/certs
+      - ./docker/setup.sh:/usr/local/bin/setup.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "[ -f config/certs/.ready ]"]
+      interval: 1s
+      timeout: 5s
+      retries: 120
+
+  es01:
+    <<: *es-node
+    depends_on:
+      setup:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ES_PORT:-9201}:9200"
+    volumes:
+      - ./.cluster/certs:/usr/share/elasticsearch/config/certs
+      - esdata01:/usr/share/elasticsearch/data
+    environment:
+      <<: *es-env
+      node.name: es01
+      discovery.seed_hosts: es02,es03
+      xpack.security.http.ssl.key: certs/es01/es01.key
+      xpack.security.http.ssl.certificate: certs/es01/es01.crt
+      xpack.security.http.ssl.certificate_authorities: certs/ca/ca.crt
+      xpack.security.transport.ssl.key: certs/es01/es01.key
+      xpack.security.transport.ssl.certificate: certs/es01/es01.crt
+      xpack.security.transport.ssl.certificate_authorities: certs/ca/ca.crt
+
+  es02:
+    <<: *es-node
+    depends_on:
+      setup:
+        condition: service_healthy
+      es01:
+        condition: service_started
+    volumes:
+      - ./.cluster/certs:/usr/share/elasticsearch/config/certs
+      - esdata02:/usr/share/elasticsearch/data
+    environment:
+      <<: *es-env
+      node.name: es02
+      discovery.seed_hosts: es01,es03
+      xpack.security.http.ssl.key: certs/es02/es02.key
+      xpack.security.http.ssl.certificate: certs/es02/es02.crt
+      xpack.security.http.ssl.certificate_authorities: certs/ca/ca.crt
+      xpack.security.transport.ssl.key: certs/es02/es02.key
+      xpack.security.transport.ssl.certificate: certs/es02/es02.crt
+      xpack.security.transport.ssl.certificate_authorities: certs/ca/ca.crt
+
+  es03:
+    <<: *es-node
+    depends_on:
+      setup:
+        condition: service_healthy
+      es02:
+        condition: service_started
+    volumes:
+      - ./.cluster/certs:/usr/share/elasticsearch/config/certs
+      - esdata03:/usr/share/elasticsearch/data
+    environment:
+      <<: *es-env
+      node.name: es03
+      discovery.seed_hosts: es01,es02
+      xpack.security.http.ssl.key: certs/es03/es03.key
+      xpack.security.http.ssl.certificate: certs/es03/es03.crt
+      xpack.security.http.ssl.certificate_authorities: certs/ca/ca.crt
+      xpack.security.transport.ssl.key: certs/es03/es03.key
+      xpack.security.transport.ssl.certificate: certs/es03/es03.crt
+      xpack.security.transport.ssl.certificate_authorities: certs/ca/ca.crt
+
+  kibana:
+    image: "docker.elastic.co/kibana/kibana:${STACK_VERSION:-9.5.7}"
+    mem_limit: "${KB_MEM_LIMIT:-2147483648}"
+    restart: unless-stopped
+    depends_on:
+      es01:
+        condition: service_healthy
+      es02:
+        condition: service_healthy
+      es03:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${KIBANA_PORT:-5602}:5601"
+    volumes:
+      - ./.cluster/certs:/usr/share/kibana/config/certs
+      - kibanadata:/usr/share/kibana/data
+    environment:
+      SERVER_NAME: kibana
+      ELASTICSEARCH_HOSTS: https://es01:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: "${KIBANA_PASSWORD}"
+      ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES: config/certs/ca/ca.crt
+      XPACK_SECURITY_ENCRYPTIONKEY: "${KIBANA_SECURITY_ENCRYPTION_KEY}"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: "${KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY}"
+      XPACK_REPORTING_ENCRYPTIONKEY: "${KIBANA_REPORTING_ENCRYPTION_KEY}"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 http://localhost:5601/login | grep -q 200",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 120
+
+  es-apikey:
+    image: "docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION:-9.5.7}"
+    user: "0"
+    restart: "no"
+    mem_limit: 512m
+    entrypoint: ["bash", "/usr/local/bin/es-apikey.sh"]
+    depends_on:
+      es01:
+        condition: service_healthy
+    environment:
+      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"
+      ES_PORT: "${ES_PORT:-9201}"
+    volumes:
+      - ./.cluster/certs:/usr/share/elasticsearch/config/certs:ro
+      - ./.cluster:/cluster
+      - ./docker/es-apikey.sh:/usr/local/bin/es-apikey.sh:ro
+
+  tei:
+    <<: *tei
+    image: ghcr.io/huggingface/text-embeddings-inference:89-1.10.1
+    profiles: ["gpu"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  tei-cpu:
+    <<: *tei
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+    profiles: ["cpu"]
+    networks:
+      default:
+        aliases:
+          - tei
+
+  app:
+    build: .
+    image: elastiflix-reloaded:local
+    mem_limit: 1g
+    restart: unless-stopped
+    depends_on:
+      es-apikey:
+        condition: service_completed_successfully
+      tei:
+        condition: service_healthy
+        required: false
+      tei-cpu:
+        condition: service_healthy
+        required: false
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      ELASTICSEARCH_URL: https://es01:9200
+      ELASTICSEARCH_CA_CERT: /app/.cluster/certs/ca/ca.crt
+      ELASTIFLIX_TEI_URL: http://tei:80
+    volumes:
+      - ./.cluster:/app/.cluster:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health/liveness"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 40s
+
+volumes:
+  esdata01:
+  esdata02:
+  esdata03:
+  kibanadata:
+  tei-models:
+    name: elastiflix-local_tei-models
