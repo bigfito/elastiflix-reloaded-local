@@ -1,0 +1,41 @@
+# Secretos y estado local del clúster (nunca entran al contexto de Docker)
+.env
+.env.*
+!.env.example
+.cluster/
+*.p12
+*.jks
+
+# Trabajo local, salidas de compilación y temporales
+viabilidad-local/
+target/
+uploads-tmp/
+*.log
+
+# Control de versiones e IDE
+.git/
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+
+# Dependencias de pruebas de navegador y suites de prueba
+node_modules/
+**/node_modules/
+src/test/
+
+# Catálogo de datos, documentación, maquetas, evaluación y configuraciones auxiliares
+data/
+data-quality/
+docs/
+design/
+eval/
+config/
+elasticsearch/fixtures/
+compose*.yml
+docker/
+README*.md
+mvnw.cmd
