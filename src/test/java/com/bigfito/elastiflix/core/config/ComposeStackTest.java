@@ -33,6 +33,7 @@ class ComposeStackTest {
     private static final String NODE_MEMORY = "${ES_MEM_LIMIT:-3221225472}";
     private static final String KIBANA_MEMORY = "${KB_MEM_LIMIT:-2147483648}";
     private static final String LIVENESS = "curl -fs http://localhost:8080/actuator/health/liveness";
+    private static final String COMPLETED = "service_completed_successfully";
     private static final List<String> TEI_COMMAND = List.of(
             "--model-id", "Qwen/Qwen3-Embedding-0.6B", "--max-client-batch-size", "32");
     private static final List<String> TEI_CPU_COMMAND = List.of(
@@ -161,7 +162,7 @@ class ComposeStackTest {
                 .containsEntry("ELASTIFLIX_TEI_URL", "http://tei:80");
         assertThat(map(app.get("healthcheck")).get("test")).asList()
                 .containsExactly("CMD-SHELL", LIVENESS);
-        assertThat(map(depends.get("es-apikey")).get("condition")).isEqualTo("service_completed_successfully");
+        assertThat(map(depends.get("es-apikey")).get("condition")).isEqualTo(COMPLETED);
         assertThat(map(depends.get("tei")))
                 .containsEntry("condition", "service_healthy")
                 .containsEntry("required", Boolean.FALSE);
@@ -183,8 +184,26 @@ class ComposeStackTest {
     }
 
     @Test
-    @DisplayName("la licencia basic queda en el entorno de los nodos y setup marca los certificados")
-    void shouldSetTheBasicLicenseAndTheCertificateReadyMarker() throws IOException {
+    @DisplayName("los servicios de una sola vez terminan y los demás esperan a que terminen bien")
+    void shouldWaitForTheOneShotServicesToComplete() throws IOException {
+        // given
+        Map<String, Object> root = load(COMPOSE);
+
+        // then
+        assertThat(service(root, "setup")).doesNotContainKeys("healthcheck", ENVIRONMENT);
+        for (String node : List.of("es01", "es02", "es03")) {
+            assertThat(map(map(service(root, node).get("depends_on")).get("setup")).get("condition"))
+                    .isEqualTo(COMPLETED);
+        }
+        assertThat(map(map(service(root, "kibana").get("depends_on")).get("es-apikey")).get("condition"))
+                .isEqualTo(COMPLETED);
+        assertThat(map(service(root, "es-apikey").get(ENVIRONMENT)))
+                .containsKeys("ELASTIC_PASSWORD", "KIBANA_PASSWORD", "ES_PORT");
+    }
+
+    @Test
+    @DisplayName("la licencia basic queda en el entorno de los nodos y los scripts montan como entrypoint")
+    void shouldSetTheBasicLicenseAndTheOneShotEntrypoints() throws IOException {
         // given
         Map<String, Object> root = load(COMPOSE);
         Map<String, Object> node = map(service(root, "es01").get(ENVIRONMENT));
@@ -198,8 +217,6 @@ class ComposeStackTest {
                 .containsExactly("bash", "/usr/local/bin/setup.sh");
         assertThat(service(root, "es-apikey").get("entrypoint")).asList()
                 .containsExactly("bash", "/usr/local/bin/es-apikey.sh");
-        assertThat(map(service(root, "setup").get("healthcheck")).get("test")).asList()
-                .contains("[ -f config/certs/.ready ]");
     }
 
     @Test

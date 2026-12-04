@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Crea la API key de la aplicación y la escribe en /cluster/elasticsearch.env.
-# Si el archivo ya existe y la key autentica, termina sin crear otra. No imprime la key.
+# Fija la contraseña de kibana_system y crea la API key de la aplicación en /cluster/elasticsearch.env.
+# Si el archivo ya existe y la key autentica, no crea otra. No imprime contraseñas ni la key.
+# Kibana y la app esperan a que este servicio termine bien (service_completed_successfully).
 set -euo pipefail
 
 cd /usr/share/elasticsearch
@@ -9,10 +10,20 @@ if [ -z "${ELASTIC_PASSWORD:-}" ]; then
   echo "Falta ELASTIC_PASSWORD." >&2
   exit 1
 fi
+if [ -z "${KIBANA_PASSWORD:-}" ]; then
+  echo "Falta KIBANA_PASSWORD." >&2
+  exit 1
+fi
 if [ -z "${ES_PORT:-}" ]; then
   echo "Falta ES_PORT." >&2
   exit 1
 fi
+case "${ELASTIC_PASSWORD}${KIBANA_PASSWORD}" in
+  *\"*|*'\\'*|*':'*)
+    echo "Las contraseñas no pueden incluir comillas, dos puntos ni barras invertidas." >&2
+    exit 1
+    ;;
+esac
 
 CA=config/certs/ca/ca.crt
 BASE=https://es01:9200
@@ -28,6 +39,30 @@ until curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 \
   --cacert "$CA" "$BASE" | grep -q '^401$'; do
   sleep 5
 done
+
+echo "Asignando la contraseña de kibana_system."
+attempt=0
+until
+  code=$(curl -s -o /tmp/kibana-password.json -w '%{http_code}' --connect-timeout 5 --max-time 20 \
+    -X POST --cacert "$CA" \
+    -u "elastic:${ELASTIC_PASSWORD}" \
+    -H "Content-Type: application/json" \
+    "${BASE}/_security/user/kibana_system/_password" \
+    -d "{\"password\":\"${KIBANA_PASSWORD}\"}")
+  [ "$code" = "200" ]
+do
+  attempt=$((attempt + 1))
+  if [ "$code" = "401" ]; then
+    echo "elastic no autentica: ELASTIC_PASSWORD no es la del primer arranque de este clúster." >&2
+    exit 1
+  fi
+  if [ "$attempt" -ge 30 ]; then
+    echo "No se pudo asignar la contraseña de kibana_system (último HTTP ${code})." >&2
+    exit 1
+  fi
+  sleep 10
+done
+rm -f /tmp/kibana-password.json
 
 key_authenticates() {
   local key="$1"

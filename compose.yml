@@ -9,6 +9,7 @@
 #   COMPOSE_PROFILES=cpu docker compose --env-file .env up -d
 # No actives gpu y cpu a la vez: los dos publican el mismo puerto del host.
 # Ningún servicio se reinicia solo: el stack no arranca con Docker y una caída por memoria queda a la vista.
+# Con --wait, Compose espera a que todo quede sano: setup y es-apikey terminan y los demás esperan a que terminen bien.
 #
 # Contraseñas, claves de Kibana, puertos y límites salen de .env (plantilla en .env.example).
 
@@ -66,23 +67,15 @@ services:
     restart: "no"
     mem_limit: 512m
     entrypoint: ["bash", "/usr/local/bin/setup.sh"]
-    environment:
-      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"
-      KIBANA_PASSWORD: "${KIBANA_PASSWORD}"
     volumes:
       - ./.cluster/certs:/usr/share/elasticsearch/config/certs
       - ./docker/setup.sh:/usr/local/bin/setup.sh:ro
-    healthcheck:
-      test: ["CMD-SHELL", "[ -f config/certs/.ready ]"]
-      interval: 1s
-      timeout: 5s
-      retries: 120
 
   es01:
     <<: *es-node
     depends_on:
       setup:
-        condition: service_healthy
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${ES_PORT:-9201}:9200"
     volumes:
@@ -103,7 +96,7 @@ services:
     <<: *es-node
     depends_on:
       setup:
-        condition: service_healthy
+        condition: service_completed_successfully
       es01:
         condition: service_started
     volumes:
@@ -124,7 +117,7 @@ services:
     <<: *es-node
     depends_on:
       setup:
-        condition: service_healthy
+        condition: service_completed_successfully
       es02:
         condition: service_started
     volumes:
@@ -151,6 +144,8 @@ services:
         condition: service_healthy
       es03:
         condition: service_healthy
+      es-apikey:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${KIBANA_PORT:-5602}:5601"
     volumes:
@@ -186,6 +181,7 @@ services:
         condition: service_healthy
     environment:
       ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"
+      KIBANA_PASSWORD: "${KIBANA_PASSWORD}"
       ES_PORT: "${ES_PORT:-9201}"
     volumes:
       - ./.cluster/certs:/usr/share/elasticsearch/config/certs:ro
