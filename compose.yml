@@ -8,6 +8,7 @@
 # Variante CPU (solo tei-cpu; su alias de red es tei, así la app sigue usando http://tei:80):
 #   COMPOSE_PROFILES=cpu docker compose --env-file .env up -d
 # No actives gpu y cpu a la vez: los dos publican el mismo puerto del host.
+# Ningún servicio se reinicia solo: el stack no arranca con Docker y una caída por memoria queda a la vista.
 #
 # Contraseñas, claves de Kibana, puertos y límites salen de .env (plantilla en .env.example).
 
@@ -20,7 +21,6 @@ x-es-node: &es-node
     memlock:
       soft: -1
       hard: -1
-  restart: unless-stopped
   healthcheck:
     test:
       [
@@ -43,7 +43,6 @@ x-es-env: &es-env
   xpack.ml.use_auto_machine_memory_percent: "true"
 
 x-tei: &tei
-  restart: unless-stopped
   ports:
     - "127.0.0.1:${TEI_PORT:-8085}:80"
   volumes:
@@ -145,7 +144,6 @@ services:
   kibana:
     image: "docker.elastic.co/kibana/kibana:${STACK_VERSION:-9.5.7}"
     mem_limit: "${KB_MEM_LIMIT:-2147483648}"
-    restart: unless-stopped
     depends_on:
       es01:
         condition: service_healthy
@@ -210,6 +208,16 @@ services:
     <<: *tei
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
     profiles: ["cpu"]
+    # Con el tope por defecto (16 384 tokens), el calentamiento en CPU pasa de 9 GiB y el kernel lo mata.
+    # Con 2 048 arranca en ~30 s y no pasa de ~4 GiB. En CPU, un lote de 32 sinopsis tarda minutos:
+    # sirve para buscar, no para cargar el catálogo completo.
+    command:
+      - --model-id
+      - Qwen/Qwen3-Embedding-0.6B
+      - --max-client-batch-size
+      - "32"
+      - --max-batch-tokens
+      - "2048"
     networks:
       default:
         aliases:
@@ -219,7 +227,6 @@ services:
     build: .
     image: elastiflix-reloaded:local
     mem_limit: 1g
-    restart: unless-stopped
     depends_on:
       es-apikey:
         condition: service_completed_successfully

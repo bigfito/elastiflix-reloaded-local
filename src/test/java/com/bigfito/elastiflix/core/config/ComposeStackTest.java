@@ -35,6 +35,9 @@ class ComposeStackTest {
     private static final String LIVENESS = "curl -fs http://localhost:8080/actuator/health/liveness";
     private static final List<String> TEI_COMMAND = List.of(
             "--model-id", "Qwen/Qwen3-Embedding-0.6B", "--max-client-batch-size", "32");
+    private static final List<String> TEI_CPU_COMMAND = List.of(
+            "--model-id", "Qwen/Qwen3-Embedding-0.6B", "--max-client-batch-size", "32",
+            "--max-batch-tokens", "2048");
 
     @Test
     @DisplayName("el proyecto se llama elastiflix-reloaded y declara el stack completo")
@@ -112,7 +115,7 @@ class ComposeStackTest {
     }
 
     @Test
-    @DisplayName("tei-cpu es el perfil cpu y publica el alias de red tei")
+    @DisplayName("tei-cpu es el perfil cpu, publica el alias de red tei y limita los tokens por lote")
     void shouldExposeTheCpuVariantBehindTheTeiAlias() throws IOException {
         // given
         Map<String, Object> cpu = service(load(COMPOSE), "tei-cpu");
@@ -123,8 +126,22 @@ class ComposeStackTest {
         // then
         assertThat(cpu.get(IMAGE)).isEqualTo(TEI_CPU);
         assertThat(cpu.get("profiles")).asList().containsExactly("cpu");
-        assertThat(cpu.get("command")).asList().containsExactlyElementsOf(TEI_COMMAND);
+        assertThat(cpu.get("command")).asList().containsExactlyElementsOf(TEI_CPU_COMMAND);
         assertThat(network.get("aliases")).asList().containsExactly("tei");
+    }
+
+    @Test
+    @DisplayName("ningún servicio se reinicia solo")
+    void shouldNotRestartAnyServiceAutomatically() throws IOException {
+        // given
+        Map<String, Object> services = map(load(COMPOSE).get(SERVICES));
+
+        // then
+        for (Map.Entry<String, Object> service : services.entrySet()) {
+            assertThat(map(service.getValue()).getOrDefault("restart", "no"))
+                    .as("restart de %s", service.getKey())
+                    .isEqualTo("no");
+        }
     }
 
     @Test
