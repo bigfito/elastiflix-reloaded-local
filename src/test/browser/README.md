@@ -10,9 +10,12 @@ aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 
    `mode.test.js` simulan con `page.route()` las respuestas de `/cargar/archivo` y `/cargar/trabajos/*`.
    `suggestions.test.js` intercepta `/buscar` y solo afirma la URL a la que navega la sugerencia.
 
+   `ELASTICSEARCH_URL` apunta a `http://localhost:9999`, una URL sin servicio: estas pruebas no llaman a
+   Elasticsearch, y así nunca tocan un clúster real por accidente.
+
    ```bash
    ./mvnw -q package -DskipTests
-   ELASTICSEARCH_URL=http://localhost:9200 ELASTICSEARCH_API_KEY=test SERVER_PORT=8089 \
+   ELASTICSEARCH_URL=http://localhost:9999 ELASTICSEARCH_API_KEY=test SERVER_PORT=8089 \
      java -jar target/elastiflix-reloaded-0.1.0-SNAPSHOT.jar
    ```
 
@@ -49,8 +52,8 @@ aplicación ya arrancada. No forman parte de `./mvnw verify`: necesitan Node.js 
 ## Capturas
 
 `npm run capturas` regenera las 22 imágenes de `docs/capturas/` con Chromium, ventana de 1440 px y página completa. No
-forma parte de `npm test`. Necesita la aplicación en marcha con el catálogo de 6 899 películas y TEI saludable (por
-ejemplo, el stack de `compose.yml` en `http://localhost:8080`, que es el `BASE_URL` por defecto):
+forma parte de `npm test`. A diferencia de las pruebas, corre contra la app del stack de `compose.yml` (`BASE_URL`, por
+defecto `http://localhost:8080`) con el catálogo de 6 899 películas cargado y TEI saludable:
 
 ```bash
 npm install
@@ -58,7 +61,8 @@ npx playwright install chromium
 BASE_URL=http://localhost:8080 npm run capturas
 ```
 
-El script usa las consultas y estados de la tabla «Capturas» de los README. Sube y valida `data/elastiflix-reloaded_01.csv`
+[`capturas.js`](capturas.js) define la consulta y el estado de cada captura (modo, ajustes, idioma y paso de la
+carga); son los mismos de la tabla «Capturas» de los README. Si cambias uno, cambia los dos. El script sube y valida `data/elastiflix-reloaded_01.csv`
 y un CSV inválido que crea en `target/capturas-tmp/`, captura el resultado y cancela cada trabajo: nunca los importa.
 También llena «Registro individual» con una película ficticia, sin guardarla. Al terminar escribe en el log cada imagen
 y cada cancelación; hay que revisar que no falte ninguna de las 22.

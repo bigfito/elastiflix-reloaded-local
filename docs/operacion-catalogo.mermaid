@@ -1,14 +1,35 @@
 flowchart LR
-  %% Ciclo de la ronda 4 (noviembre de 2026). Hoy se aplica sobre el stack unificado de compose.yml.
-  subgraph stack["Stack local · compose.yml (elastiflix-reloaded)"]
+  %% Qué muestra este diagrama
+  %%   0       · cómo se construyó el catálogo de hoy: carga directa con la app del stack de compose.yml.
+  %%   1 a 6   · el ciclo histórico de la ronda 4 de calidad (noviembre de 2026): staging → publicación por alias →
+  %%             vuelta atrás → limpieza. Se hizo sobre Elasticsearch Serverless con el modelo de embeddings
+  %%             anterior. No es la operación actual: se conserva como registro.
+  %% Leyenda (detalle en data-quality/BITACORA.md)
+  %%   H-1, H-2, H-3 · aprobaciones de la dueña del proyecto: crear staging, publicar M3, republicar M4 (§3)
+  %%   M0 a M4       · mediciones de relevancia de la ronda (§6)
+  %%   R-NN          · revisión de un turno (data-quality/bitacora/R-NN.md)
+  %%   WP-XX         · paquete de trabajo del plan de la ronda (data-quality/PLAN.md)
+  %%   C-01          · cierre de la ronda: medición, publicación y documentación; T-08 quedó fuera de alcance
+
+  subgraph hoy["0 · Carga directa hoy · stack de compose.yml (elastiflix-reloaded)"]
     direction LR
-    s_setup["setup<br/>carpetas, CA y certificados"] --> s_es["es01–es03 · ES 9.5.7<br/>127.0.0.1:9201"] --> s_key["es-apikey<br/>.cluster/elasticsearch.env"] --> s_kb["kibana (:5602)<br/>y app (:8080)"]
-    s_tei["tei / tei-cpu (:8085)<br/>Qwen3-Embedding-0.6B"] -.-> s_kb
+    s_setup["setup<br/>carpetas, CA y certificados"] --> s_es["es01–es03 · ES 9.5.7<br/>127.0.0.1:9201"] --> s_key["es-apikey<br/>.cluster/elasticsearch.env"] --> s_app["app (:8080)<br/>y kibana (:5602)"]
+    s_tei["tei / tei-cpu (:8085)<br/>Qwen3-Embedding-0.6B"]
+    s_load["«Cargar datos» en la app (:8080)<br/>_01 en bulk · _02…_07 en append<br/>por el alias elastiflix-reloaded"]
+    s_idx[("elastiflix-reloaded-20261204-202843<br/>índice vigente · 6 899 películas<br/>plot_256/512/1024 con TEI · Qwen3")]
+    s_boot["CatalogBootstrap · opcional<br/>solo si el clúster ya tenía un índice concreto elastiflix-reloaded<br/>lo pasa a alias-AAAAMMDD-HHMMSS + alias"]
+    s_eval["RelevanceIT y CopySpreadIT · 2026-12-04<br/>sobre el alias elastiflix-reloaded<br/>thresholds.json sin cambios"]
+    s_app --> s_load
+    s_load -.->|"vectores de cada lote"| s_tei
+    s_load -->|"bulk crea índice y alias · append agrega"| s_idx
+    s_boot -.->|"migración previa, una sola vez"| s_idx
+    s_idx --> s_eval
   end
+
   owner(["Dueña del proyecto<br/>aprobación con texto literal<br/>BITACORA.md §3"])
   wiki(["Wikipedia en inglés<br/>imdb_id → Wikidata P345 → enwiki"])
 
-  subgraph ronda["1 Ronda de calidad · data-quality/scripts · nadie escribe una sinopsis"]
+  subgraph ronda["1 Ronda de calidad 4 · data-quality/scripts · nadie escribe una sinopsis"]
     direction TB
     proponer["proponer_trama.py + wiki_plot.py<br/>trama de Wikipedia · si no hay, overview de TMDB<br/>si no hay ninguna: sin fuente"]
     lote["cambios/WP-XX/lote-NNN.jsonl<br/>100 películas como máximo<br/>estado.tsv: propuesto · sin fuente · omitido"]
@@ -19,47 +40,50 @@ flowchart LR
     revisar["Revisión R-NN<br/>10 líneas al azar por lote<br/>un error: lote de corrección nuevo"]
   end
 
-  subgraph stg["2 Staging · alias elastiflix-dq-staging · H-1"]
+  subgraph stg["2 Staging · histórico, Serverless · alias elastiflix-dq-staging · H-1"]
     direction TB
     cargar["cargar.py<br/>bulk _01 · append _02…_07<br/>se niega a cargar elastiflix-reloaded"]
-    app["App local · puerto 8081<br/>ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging<br/>lee .cluster/elasticsearch.env"]
+    app["App local · puerto 8081<br/>ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging"]
     jobs["Trabajo de importación<br/>bulk: ImportJob · temporal · swap de alias<br/>append: AppendJob · lotes por el alias"]
-    idxstg[("elastiflix-dq-staging-AAAAMMDD-HHMMSS<br/>plot_256/512/1024 con TEI · Qwen3")]
+    idxstg[("elastiflix-dq-staging-AAAAMMDD-HHMMSS<br/>plot_256/512/1024 con el modelo de embeddings anterior")]
     espy["es.py<br/>escribe solo en elastiflix-dq-staging*<br/>con DQ_PERMITIR_ESCRITURA=1"]
   end
 
-  subgraph medicion["3 Medición · M0 a M4"]
+  subgraph medicion["3 Medición · M0 a M4 · ronda 4"]
     direction TB
-    harness["RelevanceIT sobre staging<br/>./mvnw verify -Pit<br/>se omite si el alias no tiene 6 899"]
+    harness["RelevanceIT sobre staging<br/>ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging<br/>./mvnw verify -Pit<br/>se omite si el alias no tiene 6 899"]
     report["target/eval/report.md<br/>reescrito en esa corrida<br/>índice esperado en la línea 3"]
     copias["CopySpreadIT · solo con -Deval.copies=true<br/>cada copia fijada con preference=_only_nodes:nodo<br/>_msearch híbrido con el mismo preference en ambas búsquedas"]
     informecopias["target/eval/copies.md y copies.json<br/>positions.md para VectorSearchIT"]
-    umbrales["eval/thresholds.json<br/>mínimo = medición − 0.05"]
+    umbrales["eval/thresholds.json<br/>candidato = peor copia − 0.05, hacia abajo<br/>final = min(vigente, candidato)"]
   end
 
   gate{"H-2 · H-3<br/>¿se publica?"}
 
-  subgraph publicacion["4 Publicación por alias · publicar.py"]
+  subgraph publicacion["4 Publicación por alias · histórico, Serverless · publicar.py"]
     direction TB
     checks["Comprobaciones<br/>6 899 películas · mapping fiel<br/>tres vectores en todas · es.aprobada H-2"]
     swap["POST /_aliases atómico<br/>elastiflix-reloaded → índice de staging<br/>le quita elastiflix-dq-staging"]
-    prod[("Alias elastiflix-reloaded<br/>catálogo vigente · es01–es03 y app en compose.yml")]
+    prod[("Alias elastiflix-reloaded<br/>catálogo vigente de entonces · Serverless")]
     medirprod["RelevanceIT sobre el catálogo vigente<br/>igual a staging ±0.02"]
   end
 
-  anterior[("Índice anterior<br/>sin alias · se conserva 7 días<br/>anotado en BITACORA.md §8")]
+  anterior[("Índice anterior<br/>sin alias · se conservaba 7 días<br/>anotado en BITACORA.md §8")]
 
-  subgraph vuelta["5 Vuelta atrás"]
+  subgraph vuelta["5 Vuelta atrás · histórico"]
     direction TB
     revertir["publicar.py --revertir índice<br/>el mismo cambio atómico al revés<br/>el índice actual vuelve a staging"]
     nobulk["7 días sin cargas bulk<br/>ni en el catálogo vigente ni en staging"]
   end
 
-  subgraph limpieza["6 Limpieza · C-01 T-08 desde el 2026-11-20"]
+  subgraph limpieza["6 Limpieza · histórico · C-01 T-08 cerrado, fuera de alcance"]
     direction TB
-    borrar["publicar.py --borrar-anterior índice<br/>exige H-2 y ningún alias en el índice<br/>con la confirmación de la dueña"]
+    borrar["publicar.py --borrar-anterior índice<br/>exigía H-2 y ningún alias en el índice<br/>T-08 no se ejecutó"]
     cleaner["OrphanCleaner en cada carga bulk<br/>borra alias-AAAAMMDD-HHMMSS<br/>salvo el vigente o con otro alias"]
   end
+
+  datos -->|"0 hoy: los mismos archivos"| s_load
+  s_eval -.->|"misma regla de mínimos"| umbrales
 
   wiki -->|"1 sección de trama"| proponer
   proponer -->|"2"| lote
@@ -96,7 +120,7 @@ flowchart LR
   nobulk -.->|"protege"| anterior
 
   medirprod -->|"16 7 días sin incidentes"| borrar
-  owner -.->|"confirma"| borrar
-  borrar -->|"17 DELETE"| anterior
+  owner -.->|"confirmaba"| borrar
+  borrar -.->|"17 DELETE · no se ejecutó"| anterior
   jobs -.->|"antes del temporal"| cleaner
   cleaner -.->|"lo borraría con una carga bulk"| anterior

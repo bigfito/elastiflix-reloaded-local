@@ -2,11 +2,17 @@
 
 **Español** · [English](#-relevance-harness)
 
-Mide qué tan bien ordena cada modo de búsqueda un conjunto fijo de consultas con juicios graduados —con
-[`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) en full-text y vectorial,
-y con `RrfFusion` y las mismas métricas en Java en la híbrida— y falla si alguna métrica baja de su mínimo.
+Un *harness* de relevancia es una prueba automática que mide qué tan bien ordena cada modo de búsqueda un conjunto fijo
+de 40 consultas con juicios graduados (calificaciones de 0 a 3 por película). Usa
+[`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) en full-text y
+vectorial, y `RrfFusion` con las mismas métricas en Java en la híbrida. Falla si el
+$\color{#1F6FA8}{\textsf{MRR@10 o el nDCG@10}}$ de alguna configuración baja de su mínimo en
+[`thresholds.json`](thresholds.json); P@10 y Recall@10 se informan, pero no tienen mínimo.
 
-## Qué compara
+> [!TIP]
+> ¿Primera vez aquí? Lee «Métricas» y el [Glosario](#-glosario) antes de las tablas de resultados.
+
+## 🧪 Qué compara
 
 | Configuración | Qué es |
 |---|---|
@@ -26,17 +32,30 @@ cada una con `HybridRequestBuilder`), fusionan ambas listas con `RrfFusion` y ca
 en Java coincida con `_rank_eval` sobre `bm25_title` y `knn_plot_1024` (diferencia < 0.001 por configuración y por
 consulta).
 
-## Métricas
+## 📏 Métricas
 
-Todas sobre los 10 primeros resultados. Para MRR, precision y recall, una película es relevante con calificación 2 o 3;
-nDCG usa la calificación completa. Una película sin calificar cuenta como no relevante.
+Todas miran los 10 primeros resultados de cada consulta y se promedian sobre las 40 consultas. Para MRR, precision y
+recall, una película es **relevante** con calificación 2 o 3; nDCG usa la calificación completa (0 a 3). Una película
+sin calificar cuenta como no relevante.
 
-| Métrica | Pregunta que responde |
-|---|---|
-| `mrr@10` | ¿En qué posición aparece la primera película relevante? |
-| `p@10` | ¿Qué fracción de los 10 resultados es relevante? |
-| `recall@10` | ¿Qué fracción de las películas relevantes aparece en los 10 primeros? |
-| `ndcg@10` | ¿Están las mejores calificaciones arriba? |
+| Métrica | Pregunta que responde | Cómo se calcula (por consulta) |
+|---|---|---|
+| `mrr@10` | ¿En qué posición aparece la primera película relevante? | 1 ÷ posición de la primera relevante en el top 10; 0 si no hay ninguna |
+| `p@10` | ¿Qué fracción de los resultados es relevante? | Relevantes en el top 10 ÷ resultados devueltos (como máximo 10) |
+| `recall@10` | ¿Qué fracción de las películas relevantes aparece en los 10 primeros? | Relevantes en el top 10 ÷ todas las relevantes juzgadas de la consulta |
+| `ndcg@10` | ¿Están las mejores calificaciones arriba? | DCG ÷ DCG ideal (abajo) |
+
+En nDCG, la película en la posición $i$ aporta una ganancia $2^{g} - 1$ (donde $g$ es su calificación) dividida por
+un descuento $\log_2(i + 1)$. El DCG ideal hace la misma suma con todas las calificaciones de la consulta ordenadas de
+mayor a menor, así que un orden perfecto da 1:
+
+```math
+\mathrm{nDCG@10} = \frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}}, \qquad
+\mathrm{DCG@10} = \sum_{i=1}^{10} \frac{2^{g_i} - 1}{\log_2(i + 1)}
+```
+
+Las columnas **Correcta 1.º**, **Top 5** y **Top 10** cuentan cuántas de las 40 consultas tienen su película buscada
+(el campo `target` de `judgments.jsonl`) en la posición 1, entre las 5 primeras y entre las 10 primeras.
 
 ## Medición actual · Qwen3-Embedding-0.6B
 
@@ -79,12 +98,15 @@ nDCG@10 por tipo de consulta:
 - **Juicios pendientes.** 763 pares (consulta, película) de algún top 10 de las 10 configuraciones todavía no tienen
   juicio y cuentan como no relevantes, así que Qwen3 puede estar algo submedido. Es el contenido de `pending.jsonl`
   de la última corrida de `RelevanceIT` de esta misma fecha. Califícalos con ese archivo (ver «Cómo correrlo»).
-- **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4, con
-  jina-embeddings-v5-omni-small en Elasticsearch Serverless, dio 0.745 de nDCG@10 en `knn_plot_1024`.
-- **Mínimos.** Los de `thresholds.json` son el menor valor entre el mínimo vigente (fijado en mediciones anteriores
-  del mismo catálogo) y el candidato de `elastiflix-reloaded-20261204-202843` (2026-12-04: peor copia menos 0.05, redondeado hacia abajo a 2 decimales; regla
-  `final = min(actual, candidato)`). Ningún candidato del índice nuevo quedó por debajo de los mínimos vigentes, así que
-  `thresholds.json` no cambió; los rangos de posiciones de `VectorSearchIT` (`positions.md`) tampoco cambiaron.
+- **Frente al modelo anterior.** En este harness Qwen3 queda claramente por debajo: la medición M4 de la ronda 4 de
+  calidad, con el modelo de embeddings anterior, dio 0.745 de nDCG@10 en `knn_plot_1024` (§6 de
+  [`data-quality/BITACORA.md`](../data-quality/BITACORA.md#6-métricas-de-relevancia)). No es una comparación
+  controlada: cambian a la vez el modelo, el clúster y la fecha.
+- **Mínimos.** Solo MRR@10 y nDCG@10 tienen mínimo. Los de `thresholds.json` son el menor valor entre el mínimo
+  vigente (fijado en mediciones anteriores del mismo catálogo) y el candidato de `elastiflix-reloaded-20261204-202843`
+  (2026-12-04: peor copia menos 0.05, redondeado hacia abajo a 2 decimales; regla
+  `final = min(vigente, candidato)`). Ningún candidato del índice nuevo quedó por debajo de los mínimos vigentes, así
+  que `thresholds.json` no cambió; los rangos de posiciones de `VectorSearchIT` (`positions.md`) tampoco cambiaron.
 
 | Configuración | MRR vigente | Candidato 2026-12-04 | nDCG vigente | Candidato 2026-12-04 |
 |---|---|---|---|---|
@@ -98,16 +120,23 @@ nDCG@10 por tipo de consulta:
 | `rrf_title_knn1024` | 0.26 | 0.27 | 0.28 | 0.28 |
 | `rrf_plot_knn256` | 0.44 | 0.44 | 0.39 | 0.39 |
 | `rrf_plot_knn1024` | 0.47 | 0.47 | 0.43 | 0.43 |
+
+> [!NOTE]
+> Los candidatos se calculan con los valores **sin redondear** de `target/eval/copies.json`, así que pueden quedar una
+> centésima por debajo de lo que sugiere la cifra redondeada. Ejemplo: el nDCG@10 de `rrf_title_knn1024` se muestra
+> como 0.340, pero vale 0.3399…; 0.3399… − 0.05 = 0.2899…, que redondeado hacia abajo da 0.28, no 0.29.
+
 - **Criterio.** Desde la ronda 4, un cambio se acepta según las configuraciones `knn_*` y `rrf_title_knn*`;
   `bm25_plot` y `rrf_plot_*` solo se informan, porque las consultas de trama se escribieron con el vocabulario de las
-  sinopsis que la ronda quitó (D-08, R-14 en [`data-quality/BITACORA.md`](../data-quality/BITACORA.md)).
+  sinopsis que la ronda quitó (D-08 en [`data-quality/BITACORA.md`](../data-quality/BITACORA.md) y
+  [R-14](../data-quality/bitacora/R-14.md)).
 
-## Archivos
+## 📁 Archivos
 
 | Archivo | Contenido |
 |---|---|
 | [`judgments.jsonl`](judgments.jsonl) | 40 consultas (20 en español, 20 en inglés; 30 describen la trama y 10 buscan por título) con sus juicios |
-| [`thresholds.json`](thresholds.json) | Mínimo de cada métrica por configuración: el gate |
+| [`thresholds.json`](thresholds.json) | Mínimo de MRR@10 y nDCG@10 por configuración: el *gate* (la comprobación que hace fallar el build). P@10 y Recall@10 no tienen mínimo |
 
 Cada línea de `judgments.jsonl`:
 
@@ -128,13 +157,13 @@ alias en cada corrida.
 | **1** | Comparte un elemento central, pero cuenta otra historia | Secuela, precuela o derivada, si la consulta nombra una película concreta |
 | **0** | No relevante: solo coinciden palabras sueltas o el género | No relevante |
 
-## Cómo correrlo
+## ▶️ Cómo correrlo
 
 Necesita el stack de `compose.yml` en marcha —con lo que la prueba toma las credenciales de `.cluster/elasticsearch.env`
-automáticamente y llega a TEI en `127.0.0.1:8085`— (o `.env` apuntando a otro clúster local con TEI) y el catálogo de
-referencia de 6 899 películas ([`data/`](../data/README.md)); con otro catálogo, la
-prueba se omite y el build sale en verde igual: una medición vale solo si `target/eval/report.md` se
-reescribió en esa corrida y su tercera línea nombra el índice esperado. Solo lee: no crea ni borra índices.
+automáticamente y llega a TEI en `127.0.0.1:8085`— (o un Elasticsearch configurado en `.env`/`.env.local`, con TEI) y
+el catálogo de referencia de 6 899 películas ([`data/`](../data/README.md)); con otro catálogo, la prueba se omite y
+el build sale en verde igual: una medición vale solo si `target/eval/report.md` se reescribió en esa corrida y su
+tercera línea nombra el índice esperado. Solo lee: no crea ni borra índices.
 
 ```bash
 ./mvnw verify -Pit -Dit.test=RelevanceIT
@@ -168,10 +197,29 @@ configuración y copia, la medición más baja, el mínimo candidato que saldrí
 2 decimales, y las posiciones de `VectorSearchIT` por copia. Para `bm25_*` y `knn_*` comprueba que `_rank_eval` coincida
 (< 0.001) con alguna de las copias. Solo lee.
 
-Si cambias el modelo, el mapping o una configuración y las métricas mejoran, sube los mínimos de `thresholds.json`:
-cada mínimo es la medición menos 0.05, redondeado hacia abajo a 2 decimales.
-Si bajan a propósito, explica el cambio en el commit. Los mínimos dejan margen porque el k-NN es aproximado: al
-reconstruir el índice, una película al borde puede moverse un lugar.
+> [!IMPORTANT]
+> **Cuándo cambiar los mínimos.** Si cambias a propósito el modelo, el mapping o una configuración y las métricas
+> mejoran, sube los mínimos de `thresholds.json` al candidato de `target/eval/copies.json` (peor copia − 0.05,
+> redondeado hacia abajo a 2 decimales). Si solo reconstruiste el índice, aplica `final = min(vigente, candidato)`: un
+> mínimo nunca sube por el ruido de HNSW. Si bajan a propósito, explícalo en el commit.
+
+Los mínimos dejan margen porque el k-NN es aproximado: al reconstruir el índice, una película al borde puede moverse un
+lugar.
+
+## 📖 Glosario
+
+| Término | Qué significa aquí |
+|---|---|
+| Juicio graduado | Calificación de 0 a 3 que dice cuánto sirve una película para una consulta (ver «Escala») |
+| BM25 | Puntuación léxica de Elasticsearch: premia las palabras de la consulta que aparecen en el documento y son raras en el catálogo, con un tope por repetición y un ajuste por largo del texto |
+| k-NN | *k nearest neighbors*: busca los `k` vectores de sinopsis más parecidos al vector de la consulta (aquí, por coseno) |
+| HNSW | *Hierarchical Navigable Small World*: el grafo con el que Elasticsearch hace k-NN aproximado. Es rápido, pero no garantiza los vecinos exactos |
+| `num_candidates` | Cuántos candidatos explora cada shard en el grafo HNSW antes de quedarse con los `k` mejores. Más candidatos: más exacto y más lento |
+| RRF (k = 60) | *Reciprocal Rank Fusion*: mezcla dos listas sumando, para cada película, 1 ÷ (60 + posición) en cada lista. Usa posiciones, no puntuaciones; aquí se calcula en Java (`RrfFusion`) |
+| Shard, primaria, réplica («copia») | Un índice se parte en shards; cada shard tiene una copia primaria y, aquí, una réplica en otro nodo. «Copia» es cualquiera de las dos |
+| `_rank_eval` | API de Elasticsearch que ejecuta consultas con juicios y calcula métricas de relevancia (MRR, precision, recall, DCG) |
+| `_msearch` | API que manda varias búsquedas en una sola petición; la híbrida la usa para la parte léxica y la k-NN |
+| `preference=_only_nodes` | Parámetro de búsqueda que obliga a responder solo con las copias de los nodos indicados; `CopySpreadIT` lo usa para medir cada copia por separado |
 
 ---
 
@@ -179,12 +227,17 @@ reconstruir el índice, una película al borde puede moverse un lugar.
 
 [Español](#-harness-de-relevancia) · **English**
 
-It measures how well each search mode ranks a fixed set of queries with graded judgments—using
-[`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) for full-text and vector
-search, and `RrfFusion` with the same metrics in Java for hybrid search—and it fails if any metric drops below its
-minimum.
+A relevance *harness* is an automated test that measures how well each search mode ranks a fixed set of 40 queries
+with graded judgments (ratings from 0 to 3 per movie). It uses
+[`_rank_eval`](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval) for full-text and
+vector search, and `RrfFusion` with the same metrics in Java for hybrid search. It fails if the
+$\color{#1F6FA8}{\textsf{MRR@10 or nDCG@10}}$ of any configuration drops below its minimum in
+[`thresholds.json`](thresholds.json); P@10 and Recall@10 are reported but have no minimum.
 
-## What it compares
+> [!TIP]
+> First time here? Read «Metrics» and the [Glossary](#-glossary) before the results tables.
+
+## 🧪 What it compares
 
 | Configuration | What it is |
 |---|---|
@@ -203,17 +256,30 @@ ones (`rrf_*`) send the same two-search `_msearch` (`k = 100` each via `HybridRe
 run, a cross-check test verifies that the Java computation matches `_rank_eval` on `bm25_title` and `knn_plot_1024`
 (difference < 0.001 per configuration and per query).
 
-## Metrics
+## 📏 Metrics
 
-All over the top 10 results. For MRR, precision, and recall, a movie is relevant with a rating of 2 or 3; nDCG uses the
-full rating. An unrated movie counts as not relevant.
+All of them look at the top 10 results of each query and are averaged over the 40 queries. For MRR, precision, and
+recall, a movie is **relevant** with a rating of 2 or 3; nDCG uses the full rating (0 to 3). An unrated movie counts
+as not relevant.
 
-| Metric | Question it answers |
-|---|---|
-| `mrr@10` | At what position does the first relevant movie appear? |
-| `p@10` | What fraction of the 10 results is relevant? |
-| `recall@10` | What fraction of the relevant movies appears in the top 10? |
-| `ndcg@10` | Are the best ratings at the top? |
+| Metric | Question it answers | How it is computed (per query) |
+|---|---|---|
+| `mrr@10` | At what position does the first relevant movie appear? | 1 ÷ position of the first relevant movie in the top 10; 0 if there is none |
+| `p@10` | What fraction of the results is relevant? | Relevant movies in the top 10 ÷ results returned (at most 10) |
+| `recall@10` | What fraction of the relevant movies appears in the top 10? | Relevant movies in the top 10 ÷ all judged relevant movies for the query |
+| `ndcg@10` | Are the best ratings at the top? | DCG ÷ ideal DCG (below) |
+
+In nDCG, the movie at position $i$ contributes a gain of $2^{g} - 1$ (where $g$ is its rating) divided by a discount
+of $\log_2(i + 1)$. The ideal DCG computes the same sum with all of the query's ratings sorted from highest to lowest, so
+a perfect ranking scores 1:
+
+```math
+\mathrm{nDCG@10} = \frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}}, \qquad
+\mathrm{DCG@10} = \sum_{i=1}^{10} \frac{2^{g_i} - 1}{\log_2(i + 1)}
+```
+
+The **Correct 1st**, **Top 5**, and **Top 10** columns count how many of the 40 queries have the movie sought (the
+`target` field in `judgments.jsonl`) at position 1, in the top 5, and in the top 10.
 
 ## Current measurement · Qwen3-Embedding-0.6B
 
@@ -257,9 +323,12 @@ nDCG@10 by query type:
   count as not relevant, so Qwen3 may be somewhat under-measured. This is the `pending.jsonl` content from the last
   `RelevanceIT` run on the same date. Rate those pairs with that file (see «How to run it»).
 - **Against the previous model.** On this harness Qwen3 is clearly below it: the M4 measurement of quality round 4,
-  with the previous model, gave an nDCG@10 of 0.745 for `knn_plot_1024`.
-- **Minimums.** The ones in `thresholds.json` are the smaller value between the current minimum (set in earlier
-  measurements of the same catalog) and the candidate from `elastiflix-reloaded-20261204-202843` (2026-12-04: worst copy minus 0.05, rounded down to 2 decimals; rule
+  with the previous embedding model, gave an nDCG@10 of 0.745 for `knn_plot_1024` (§6 of
+  [`data-quality/BITACORA.md`](../data-quality/BITACORA.md#6-métricas-de-relevancia), in Spanish). It is not a
+  controlled comparison: the model, the cluster, and the date all changed at once.
+- **Minimums.** Only MRR@10 and nDCG@10 have a minimum. The ones in `thresholds.json` are the smaller value between
+  the current minimum (set in earlier measurements of the same catalog) and the candidate from
+  `elastiflix-reloaded-20261204-202843` (2026-12-04: worst copy minus 0.05, rounded down to 2 decimals; rule
   `final = min(current, candidate)`). None of the new index's candidates fell below the current minimums, so
   `thresholds.json` did not change; the position ranges in `VectorSearchIT` (`positions.md`) did not change either.
 
@@ -275,16 +344,30 @@ nDCG@10 by query type:
 | `rrf_title_knn1024` | 0.26 | 0.27 | 0.28 | 0.28 |
 | `rrf_plot_knn256` | 0.44 | 0.44 | 0.39 | 0.39 |
 | `rrf_plot_knn1024` | 0.47 | 0.47 | 0.43 | 0.43 |
+
+> [!NOTE]
+> Candidates are computed from the **unrounded** values in `target/eval/copies.json`, so they can be one hundredth
+> below what the rounded figure suggests. Example: the nDCG@10 of `rrf_title_knn1024` shows as 0.340 but is
+> 0.3399…; 0.3399… − 0.05 = 0.2899…, which rounds down to 0.28, not 0.29.
+
 - **Criterion.** Since quality round 4, a change is accepted on the `knn_*` and `rrf_title_knn*` configurations;
   `bm25_plot` and `rrf_plot_*` are only reported, because the plot queries were written with the vocabulary of the
-  plots the round removed (D-08, R-14 in [`data-quality/BITACORA.md`](../data-quality/BITACORA.md), in Spanish).
+  plots the round removed (D-08 in [`data-quality/BITACORA.md`](../data-quality/BITACORA.md) and
+  [R-14](../data-quality/bitacora/R-14.md), in Spanish).
 
-## Files
+## 📁 Files
 
 | File | Contents |
 |---|---|
 | [`judgments.jsonl`](judgments.jsonl) | 40 queries (20 in Spanish, 20 in English; 30 describe the plot and 10 search by title) with their judgments |
-| [`thresholds.json`](thresholds.json) | The minimum of each metric per configuration: the gate |
+| [`thresholds.json`](thresholds.json) | The MRR@10 and nDCG@10 minimums per configuration: the *gate* (the check that fails the build). P@10 and Recall@10 have no minimum |
+
+Each line of `judgments.jsonl`:
+
+```json
+{"id": "es-plot-01", "lang": "es", "kind": "plot", "text": "un transatlántico de lujo choca con un iceberg…",
+ "target": "597", "ratings": {"597": 3, "44918": 2, "1701": 0}}
+```
 
 Judgments are keyed by movie `id`, not by index: every bulk load creates a new index, and the harness resolves the
 alias on each run.
@@ -298,13 +381,13 @@ alias on each run.
 | **1** | Shares a central element but tells another story | Sequel, prequel, or spin-off, if the query names a specific movie |
 | **0** | Not relevant: only loose words or the genre match | Not relevant |
 
-## How to run it
+## ▶️ How to run it
 
 It needs the `compose.yml` stack running—so the test picks up credentials from `.cluster/elasticsearch.env`
-automatically and reaches TEI on `127.0.0.1:8085`—(or `.env` pointing to another local cluster with TEI) and the
-6,899-movie reference catalog ([`data/`](../data/README.md)); with any other catalog the test
-is skipped and the build still ends green: a measurement only counts if `target/eval/report.md` was rewritten
-in that run and its third line names the expected index. It only reads: it never creates or deletes indices.
+automatically and reaches TEI on `127.0.0.1:8085`—(or an Elasticsearch configured in `.env`/`.env.local`, with TEI)
+and the 6,899-movie reference catalog ([`data/`](../data/README.md)); with any other catalog the test is skipped and
+the build still ends green: a measurement only counts if `target/eval/report.md` was rewritten in that run and its
+third line names the expected index. It only reads: it never creates or deletes indices.
 
 ```bash
 ./mvnw verify -Pit -Dit.test=RelevanceIT
@@ -338,6 +421,26 @@ configuration and copy, the lowest measurement, the candidate minimum that resul
 down to 2 decimals, and the `VectorSearchIT` positions per copy. For `bm25_*` and `knn_*` it checks that `_rank_eval`
 matches (< 0.001) one of the copies. It only reads.
 
-If you change the model, the mapping, or a configuration and the metrics improve, raise the minimums in
-`thresholds.json`: each minimum is the measurement minus 0.05, rounded down to 2 decimals. If they drop on purpose, explain the change in the commit. The minimums leave a margin because k-NN
-is approximate: when the index is rebuilt, a movie at the edge can move one place.
+> [!IMPORTANT]
+> **When to change the minimums.** If you deliberately change the model, the mapping, or a configuration and the
+> metrics improve, raise the minimums in `thresholds.json` to the candidate in `target/eval/copies.json` (worst copy −
+> 0.05, rounded down to 2 decimals). If you only rebuilt the index, apply `final = min(current, candidate)`: a minimum
+> never rises from HNSW noise. If they drop on purpose, explain it in the commit.
+
+The minimums leave a margin because k-NN is approximate: when the index is rebuilt, a movie at the edge can move one
+place.
+
+## 📖 Glossary
+
+| Term | What it means here |
+|---|---|
+| Graded judgment | A rating from 0 to 3 that says how useful a movie is for a query (see «Rating scale») |
+| BM25 | Elasticsearch's lexical score: it rewards query words that appear in the document and are rare in the catalog, with a cap on repetition and an adjustment for text length |
+| k-NN | *k nearest neighbors*: finds the `k` plot vectors most similar to the query vector (here, by cosine) |
+| HNSW | *Hierarchical Navigable Small World*: the graph Elasticsearch uses for approximate k-NN. It is fast but does not guarantee the exact neighbors |
+| `num_candidates` | How many candidates each shard explores in the HNSW graph before keeping the best `k`. More candidates: more exact and slower |
+| RRF (k = 60) | *Reciprocal Rank Fusion*: merges two lists by adding, for each movie, 1 ÷ (60 + position) in each list. It uses positions, not scores; here it is computed in Java (`RrfFusion`) |
+| Shard, primary, replica («copy») | An index is split into shards; each shard has a primary copy and, here, one replica on another node. «Copy» means either one |
+| `_rank_eval` | Elasticsearch API that runs queries with judgments and computes relevance metrics (MRR, precision, recall, DCG) |
+| `_msearch` | API that sends several searches in a single request; hybrid search uses it for the lexical and k-NN parts |
+| `preference=_only_nodes` | Search parameter that forces the answer to come only from the copies on the given nodes; `CopySpreadIT` uses it to measure each copy separately |

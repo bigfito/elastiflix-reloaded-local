@@ -2,7 +2,7 @@
 
 Mockups de las cinco páginas y tokens de diseño (tipografías, paleta y estados) que sigue la interfaz.
 
-## Mockups
+## 🖼️ Mockups
 
 Los archivos de [`mockups/`](mockups/) son prototipos en HTML con estilos en línea. Se abren en el navegador y
 muestran la estructura, los colores y los textos de cada pantalla; sus variantes interactivas (cambiar de modo, de
@@ -24,7 +24,7 @@ en inglés (`-en`).
 - En el error `EFX-SRCH-012`, la aplicación usa su página de error común: muestra el código, el «qué pasó» y el
   enlace «Volver a buscar», y el menú no marca ninguna página.
 
-## Tokens de diseño
+## 🧩 Tokens de diseño
 
 **Tipografías** (Google Fonts)
 
@@ -54,12 +54,12 @@ el nombre indicado)
 
 | Token | Hex | Tinta asociada |
 |---|---|---|
-| `--peach` | `#FFCDB2` (acento por defecto) | `#A9502A` |
+| `--peach` | `#FFCDB2` (acento por defecto) | `--accent-ink` `#A9502A` |
 | `--butter` | `#FBE7A1` | — |
 | `--mint` | `#BDE8D7` | `--mint-ink` `#1E7A5C` / `--mint-ink-2` `#2E8B6E` |
-| `--sky` | `#BFE0F6` | `#1F6FA8` |
-| `--lavender` | `#CDBDF6` | `#6A50C8` |
-| `--rose` | `#F7C1D9` | `#A8336B` |
+| `--sky` | `#BFE0F6` | `--sky-ink` `#1F6FA8` |
+| `--lavender` | `#CDBDF6` | `--lavender-ink` `#6A50C8` |
+| `--rose` | `#F7C1D9` | `--rose-ink` `#A8336B` |
 
 **Estados del proceso de carga** (pasos 1–5)
 

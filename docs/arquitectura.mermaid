@@ -9,7 +9,7 @@ flowchart LR
       ctrl["Controladores MVC<br/>y ControllerAdvice"]
       detail["MovieDetailController<br/>GET /pelicula/{id}"]
       ingtr["IngestTranslator<br/>textos de la carga por clave"]
-      health["Actuator /health y /health/liveness<br/>indicadores del catálogo y de TEI"]
+      health["Actuator /actuator/health y /actuator/health/liveness<br/>indicadores elastiflixCatalog y teiEmbedding"]
     end
     subgraph search["search · com.bigfito.elastiflix.search"]
       facade_s["SearchService"]
@@ -28,13 +28,14 @@ flowchart LR
       catalog["CatalogIndex<br/>alias, índices, reindex, conteo<br/>findById sin vectores"]
       emb["EmbeddingService · TeiEmbeddingService<br/>consulta con Instruct … Query: · sinopsis sin prefijo<br/>lotes de 32 · recorte 512 y 256 renormalizado"]
       mapping["IndexMapping<br/>elastiflix-reloaded-mapping.json<br/>dynamic: strict · plot y overview con analizador english"]
+      boot["CatalogBootstrap · migración de una sola ejecución<br/>índice concreto elastiflix-reloaded → alias-AAAAMMDD-HHMMSS + alias<br/>sin servidor web: si lo hay, EFX-CFG-004"]
     end
   end
 
   subgraph stack["Docker Compose · compose.yml · proyecto elastiflix-reloaded"]
     direction TB
     setup["setup · prepara elasticsearch/data/ y genera CA y certificados<br/>.cluster/certs/ca/ca.crt"]
-    subgraph es["es01–es03 · Elasticsearch 9.5.7 · TLS · es01 en 127.0.0.1:9201 · datos en elasticsearch/data/es01–es03"]
+    subgraph es["es01–es03 · Elasticsearch 9.5.7 · TLS · es01 en 127.0.0.1:9201 · datos en elasticsearch/data/es01–es03<br/>primer arranque con compose.bootstrap.yml: forma el clúster una sola vez"]
       alias[("Alias elastiflix-reloaded")]
       idx[("Índice vigente<br/>alias-AAAAMMDD-HHMMSS")]
       tmp[("Índice temporal<br/>durante una carga")]
@@ -49,7 +50,7 @@ flowchart LR
     es -->|"nodos sanos"| kibana
     apikey -->|"3.º credenciales"| kibana
     apikey -->|"3.º API key + CA"| appc
-    tei -.->|"salud opcional"| appc
+    tei -.->|"espera tei o tei-cpu sano si su perfil está activo"| appc
   end
 
   locale -.->|"idioma de cada página"| pages
@@ -84,6 +85,8 @@ flowchart LR
   catalog --> alias
   health -.-> catalog
   health -.->|"GET /health"| tei
+  appc -.->|"healthcheck /actuator/health/liveness"| health
+  boot -->|"reindex con el mapping estricto y swap atómico a alias"| catalog
   facade_i -->|"G registro individual directo"| catalog
   ctrl -.->|"estado del trabajo e informe CSV"| ingtr
   ingtr -.->|"reconoce cada frase por su clave"| phrase

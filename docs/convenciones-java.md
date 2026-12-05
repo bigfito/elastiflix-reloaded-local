@@ -57,12 +57,17 @@ paquetes de `src/test/java`.
 Elasticsearch. El paquete `eval` no forma parte de la aplicación empaquetada: reutiliza los armadores y la fusión de
 producción desde las pruebas de integración.
 
+> [!NOTE]
+> `ArchitectureTest` importa las clases con `ImportOption.DoNotIncludeTests`, así que **no revisa `src/test`**: la
+> fila de `eval` es una convención que se cuida en la revisión, no una regla que ArchUnit compruebe.
+
 ## 3. Java 25 con mesura
 
 | Característica | Úsala cuando… | Evítala cuando… |
 |---|---|---|
-| `record` | Datos inmutables: DTO, ajustes de búsqueda, resultados, errores de validación | La clase tiene comportamiento con estado mutable |
-| `sealed` + `switch` con patrones | Jerarquías cerradas: modos de búsqueda, resultados de validación, eventos de importación | La jerarquía debe ser extensible por terceros |
+| `record` | Datos inmutables: ajustes de búsqueda (`KnnSettings`), vistas para la página (`JobView`), errores de validación (`ValidationIssue`) | La clase tiene comportamiento con estado mutable (como `ImportWork`) |
+| `enum` | Un conjunto fijo de valores sin datos distintos por caso: `SearchMode` (`FULL_TEXT`, `VECTOR`, `HYBRID`), `VectorField` | Cada caso necesita campos propios: usa `sealed` con `record` |
+| `sealed` + `switch` con patrones | Jerarquías cerradas cuyos casos llevan datos distintos: `CatalogName` (alias, índice concreto, inexistente, ambiguo), `SaveResult` (guardado o rechazado), `MovieForm` (leído o inválido) | La jerarquía debe ser extensible por terceros |
 | `var` | El tipo es evidente a la derecha (`var page = new PageRequest(…)`) | Oculta el tipo (`var x = service.run()`) |
 | Bloques de texto `"""` | Plantillas largas en pruebas (JSON de ejemplo) | Textos cortos |
 | Hilos virtuales | Tareas de E/S: importación en segundo plano, llamadas a Elasticsearch | Cálculo intensivo de CPU |
@@ -79,8 +84,10 @@ producción desde las pruebas de integración.
 - **O** — Agregar un modo de búsqueda = agregar una estrategia, sin tocar las existentes.
 - **L** — Toda implementación de `SearchStrategy` se puede usar donde se espera la interfaz.
 - **I** — Interfaces pequeñas: `EmbeddingService` no expone métodos de índice.
-- **D** — `search` e `ingest` dependen de interfaces de `core` (`CatalogIndex`, `EmbeddingService`),
-  no de detalles del cliente.
+- **D** — `search` e `ingest` dependen de las interfaces que expone `core` (`CatalogIndex`, `EmbeddingService`),
+  no de sus implementaciones. `search` arma sus peticiones con los tipos del cliente Java de Elasticsearch
+  (`SearchRequest`, `MsearchRequest`, `CountRequest`) y las ejecuta por su propia interfaz
+  `search.transport.SearchTransport`: las estrategias nunca llaman al cliente.
 
 **Lista cerrada de patrones** (otro patrón necesita una razón clara):
 
@@ -89,7 +96,7 @@ producción desde las pruebas de integración.
 | Strategy | paquete `search`: una estrategia por modo (full-text, vectorial, híbrida) | Cada modo construye su petición de forma distinta; agregar uno no toca los demás |
 | Facade | `SearchService` e `IngestService` | La capa web ve una sola entrada por caso de uso |
 | Factory (método estático o clase pequeña) | Elegir lector por tipo de archivo (`.json` / `.csv`) | Oculta qué lector se usa |
-| Gateway / Adapter | `core`: envoltura del cliente de Elasticsearch y del cliente HTTP de TEI | Aísla el cliente; facilita las pruebas con dobles |
+| Gateway / Adapter | `core`: `CatalogIndex` (`ElasticsearchCatalogIndex`) y `EmbeddingService` (`TeiEmbeddingService`, cliente HTTP de TEI). `search`: `SearchTransport` (`ElasticsearchSearchTransport`) para `_search`, `_msearch` y `_count` | Aísla el cliente; facilita las pruebas con dobles |
 | Observer (listener simple) | Progreso de la importación hacia la página de carga | Desacopla el trabajo en segundo plano de la interfaz |
 | Builder | Solo el del propio cliente de Elasticsearch; en clases propias prefiere `record` o métodos de fábrica | Evita boilerplate |
 
@@ -111,8 +118,8 @@ genéricas (usa clases con nombre de responsabilidad), Visitor, reflexión.
 | Parámetros por método | 5 |
 | Complejidad ciclomática por método | 10 |
 | Complejidad cognitiva por método | 15 |
-| Anidamiento de `if` | 2 niveles |
-| Anidamiento de `for` / `try` | 1 nivel |
+| Anidamiento de `if` | Como máximo dos `if` uno dentro de otro (`else if` no cuenta) |
+| Anidamiento de `for` / `try` | Como máximo un `for` dentro de otro `for`, y un `try` dentro de otro `try` |
 | `return` por método | 3 (2 en `void`) |
 | Líneas por archivo | 400 |
 | Métodos por clase | 20 |
@@ -138,7 +145,9 @@ Abreviaturas permitidas en nombres: `RRF`, `BM25`, `KNN`, `CSV`, `JSON`, `NDJSON
 
 ## 6. Spring Boot
 
-- **Inyección solo por constructor.** Nada de `@Autowired` en campos (regla `JM-SPR-01`).
+- **Inyección solo por constructor.** Nada de `@Autowired` en campos (regla `JM-SPR-01`). La regla también marca
+  una línea que solo contiene `@Autowired`, aunque esté sobre un constructor: con un único constructor, Spring no la
+  necesita.
 - **Configuración tipada:** `@ConfigurationProperties` sobre `record` con `@Validated`; prohibido
   `@Value` disperso. Prefijo `elastiflix.*` para lo propio y `spring.*` para lo de Boot.
 - **Secretos** solo por variables de entorno o archivos locales; nunca en `application.yml` ni en el código
@@ -154,8 +163,9 @@ Abreviaturas permitidas en nombres: `RRF`, `BM25`, `KNN`, `CSV`, `JSON`, `NDJSON
 - **Manejo global de errores:** un `@ControllerAdvice` traduce `ElastiflixException` a una página o
   respuesta con el código y el mensaje del catálogo.
 - **Hilos virtuales:** `spring.threads.virtual.enabled=true`.
-- **Actuator:** `health` expuesto (con sonda `liveness` habilitada para el contenedor), con un indicador propio de
-  Elasticsearch que alimenta el indicador «Conectado · Elasticsearch» del header, y otro de TEI (`tei`).
+- **Actuator:** expone `/actuator/health` y la sonda `/actuator/health/liveness`, que usa el healthcheck del
+  contenedor `app`. Tiene dos indicadores propios: `elastiflixCatalog` (alias, índice vigente y conteo, con la misma
+  lectura de `CatalogStatusService` que el header y el pie) y `teiEmbedding` (el servidor de embeddings TEI).
 - **Starters de Spring Boot 4:** `spring-boot-starter-webmvc` (no `-web`), `spring-boot-starter-thymeleaf`,
   `spring-boot-starter-actuator`, `spring-boot-starter-validation`, `spring-boot-starter-elasticsearch`;
   para MockMvc, `spring-boot-starter-webmvc-test`. `HealthIndicator` está en
@@ -228,8 +238,9 @@ SLF4J con un `private static final Logger LOG` por clase.
 | `DEBUG` | Detalle para diagnosticar | Texto de la consulta y ajustes elegidos |
 | `TRACE` | Peticiones a Elasticsearch | JSON de la petición **sin** vectores |
 
-- Contexto obligatorio: modo de búsqueda; en importaciones, `jobId` en el MDC, archivo, lote y
-  conteos.
+- Contexto obligatorio: modo de búsqueda; en importaciones, el `jobId` como argumento del mensaje, archivo, lote y
+  conteos. Ejemplo de `JobStore`: `LOG.info("{}: se canceló el trabajo {}", exception.errorCode().code(), jobId)`. El
+  proyecto no usa el MDC (*Mapped Diagnostic Context* de SLF4J): el id va siempre en el texto del mensaje.
 - **Prohibido registrar:** API key, cabecera `Authorization`, vectores completos, documentos
   completos, contenido de archivos subidos.
 - Mensajes parametrizados (`LOG.info("… {}", valor)`), nunca concatenados.
@@ -272,7 +283,8 @@ SLF4J con un `private static final Logger LOG` por clase.
 - **Prohibido:** `Thread.sleep` (usa espera con condición), pruebas que dependan del orden,
   `@Disabled` sin motivo, aserciones vacías, datos reales de credenciales en recursos de prueba.
 - Las pruebas de arquitectura (ArchUnit) viven en `src/test/java/com/bigfito/elastiflix/architecture/`
-  y corren en `./mvnw verify`.
+  y corren en `./mvnw verify`. Solo revisan `src/main/java` (`ImportOption.DoNotIncludeTests`): el paquete `eval`
+  queda fuera.
 
 ## 11. Reglas de dominio que afectan el código
 
@@ -295,8 +307,10 @@ SLF4J con un `private static final Logger LOG` por clase.
   `<alias>-<AAAAMMDD-HHMMSS>` (UTC) y la limpieza de huérfanos solo toca los de su propio alias que no son el vigente
   ni tienen otro alias (por ejemplo, un índice de staging publicado como catálogo vigente).
 - **Un solo usuario:** la demo la usa una persona a la vez (fines académicos y demostrativos); no se
-  agregan bloqueos ni controles de concurrencia entre búsquedas, registros e importaciones. El estado
-  del trabajo de importación es inmutable (`record`) y se publica por el listener de progreso.
+  agregan bloqueos ni controles de concurrencia entre búsquedas, registros e importaciones. Dentro de un trabajo de
+  importación sí hay dos hilos: el estado vivo está en `ImportWork`, mutable y con métodos `synchronized` (lo cambia
+  el hilo de la carga y lo lee la página), y la página recibe una instantánea inmutable, el `record` `JobView`. El avance
+  llega por `ImportListener` a `JobStore`, que lo anota en `ImportWork`.
 - **Publicación:** `add` del alias al índice nuevo y `remove_index` del anterior en una sola llamada a
   `_aliases`; nunca en dos llamadas.
 - **Texto de interfaz** en `messages_es.properties` y `messages_en.properties`, igual al de los mockups de
@@ -315,6 +329,16 @@ SLF4J con un `private static final Logger LOG` por clase.
 
 Estos ejemplos pasan Checkstyle 14.5.0 y PMD 7.30.0 con las configuraciones de `config/`
 (verificado al redactar este documento).
+
+> [!IMPORTANT]
+> **No todos son copias del código.** `ErrorCode` y `ElastiflixException` siguen la forma del código real. Los otros
+> tres (`KnnSettings` con validación, `SearchRequestDescriber` con su jerarquía sellada `SearchSettings` y
+> `KnnSettingsTest`) son **formas inventadas** para enseñar el patrón. En el código:
+>
+> - `KnnSettings` es `record KnnSettings(VectorField field, int k, int numCandidates)`, **sin** validación.
+> - La validación de `k` y `num_candidates` la hace `SearchQueryValidator`, y la prueba `SearchQueryValidatorTest`.
+> - `SearchMode` es un `enum` (`FULL_TEXT`, `VECTOR`, `HYBRID`), no una jerarquía sellada.
+> - Jerarquías selladas reales: `CatalogName`, `SaveResult` y `MovieForm`.
 
 **Catálogo de códigos de error**
 
@@ -335,7 +359,9 @@ public enum ErrorCode {
     ELASTICSEARCH_UNAVAILABLE("EFX-ES-001",
             "No se pudo conectar con Elasticsearch",
             "La URL o la API key no son válidas, o Elasticsearch no responde",
-            "Revisa ELASTICSEARCH_URL y ELASTICSEARCH_API_KEY en .env y vuelve a intentarlo"),
+            "Comprueba que el clúster de compose.yml esté en marcha y revisa ELASTICSEARCH_URL, "
+                    + "ELASTICSEARCH_API_KEY y ELASTICSEARCH_CA_CERT (.cluster/elasticsearch.env, .env o .env.local); "
+                    + "luego vuelve a intentarlo"),
 
     K_TOO_SMALL("EFX-SRCH-002",
             "k debe ser un entero mayor o igual que 1",
@@ -434,7 +460,7 @@ public class ElastiflixException extends RuntimeException {
 }
 ```
 
-**`record` con validación en el constructor compacto**
+**`record` con validación en el constructor compacto** (forma inventada)
 
 Enseña la forma. En el código, `KnnSettings` es un `record` sin validación: estas comprobaciones las hace
 `SearchQueryValidator`, con los mismos códigos.
@@ -448,11 +474,11 @@ import com.bigfito.elastiflix.core.error.ErrorCode;
 /**
  * Ajustes del componente vectorial (k-NN) elegidos por el usuario.
  *
- * @param vectorField   campo de vector sobre el que se busca
+ * @param field         campo de vector sobre el que se busca
  * @param k             número máximo de resultados
  * @param numCandidates candidatos evaluados por shard
  */
-public record KnnSettings(VectorField vectorField, int k, int numCandidates) {
+public record KnnSettings(VectorField field, int k, int numCandidates) {
 
     /** Máximo de candidatos que admite Elasticsearch. */
     public static final int MAX_NUM_CANDIDATES = 10_000;
@@ -480,12 +506,15 @@ public record KnnSettings(VectorField vectorField, int k, int numCandidates) {
      * @return texto legible, por ejemplo {@code plot_512 · k 100 · num_candidates 200}
      */
     public String describe() {
-        return "%s · k %d · num_candidates %d".formatted(vectorField.fieldName(), k, numCandidates);
+        return "%s · k %d · num_candidates %d".formatted(field.fieldName(), k, numCandidates);
     }
 }
 ```
 
-**Jerarquía sellada + `switch` con patrones + logging**
+**Jerarquía sellada + `switch` con patrones + logging** (forma inventada)
+
+`SearchSettings` no existe en el código; se llama así para no confundirla con el `enum` real `SearchMode`. Para ver
+una jerarquía sellada real, abre `CatalogName` o `SaveResult`.
 
 ```java
 package com.bigfito.elastiflix.search.query;
@@ -497,7 +526,7 @@ import org.springframework.stereotype.Component;
 /**
  * Describe en texto los ajustes de una búsqueda, según su modo.
  *
- * <p>Usa {@code switch} con patrones sobre la jerarquía sellada {@link SearchMode}: el compilador
+ * <p>Usa {@code switch} con patrones sobre la jerarquía sellada {@link SearchSettings}: el compilador
  * avisa si se agrega un modo y no se describe aquí.</p>
  */
 @Component
@@ -508,14 +537,14 @@ public class SearchRequestDescriber {
     /**
      * Devuelve la descripción de los ajustes que se muestra sobre los resultados.
      *
-     * @param mode modo de búsqueda con sus ajustes
+     * @param settings modo de búsqueda con sus ajustes
      * @return descripción legible para la interfaz
      */
-    public String describe(SearchMode mode) {
-        String description = switch (mode) {
-            case SearchMode.FullText fullText -> "Full-text · " + fullText.describe();
-            case SearchMode.Vector vector -> "Vectorial · " + vector.knn().describe();
-            case SearchMode.Hybrid hybrid -> "Híbrida · " + hybrid.fullText().describe()
+    public String describe(SearchSettings settings) {
+        String description = switch (settings) {
+            case SearchSettings.FullText fullText -> "Full-text · " + fullText.describe();
+            case SearchSettings.Vector vector -> "Vectorial · " + vector.knn().describe();
+            case SearchSettings.Hybrid hybrid -> "Híbrida · " + hybrid.fullText().describe()
                     + " + " + hybrid.knn().describe();
         };
         LOG.debug("Ajustes de búsqueda descritos: {}", description);
@@ -523,9 +552,9 @@ public class SearchRequestDescriber {
     }
 
     /**
-     * Modos de búsqueda soportados por la demo.
+     * Ajustes de cada modo de búsqueda de la demo.
      */
-    public sealed interface SearchMode {
+    public sealed interface SearchSettings {
 
         /**
          * Búsqueda léxica BM25.
@@ -533,7 +562,7 @@ public class SearchRequestDescriber {
          * @param queryType tipo de consulta
          * @param operator  operador entre palabras
          */
-        record FullText(String queryType, String operator) implements SearchMode {
+        record FullText(String queryType, String operator) implements SearchSettings {
 
             /**
              * Describe los ajustes léxicos.
@@ -550,7 +579,7 @@ public class SearchRequestDescriber {
          *
          * @param knn ajustes del componente vectorial
          */
-        record Vector(KnnSettings knn) implements SearchMode {
+        record Vector(KnnSettings knn) implements SearchSettings {
         }
 
         /**
@@ -559,13 +588,14 @@ public class SearchRequestDescriber {
          * @param fullText componente léxico
          * @param knn      componente vectorial
          */
-        record Hybrid(FullText fullText, KnnSettings knn) implements SearchMode {
+        record Hybrid(FullText fullText, KnnSettings knn) implements SearchSettings {
         }
     }
 }
 ```
 
-**Prueba unitaria**
+**Prueba unitaria** (forma inventada: prueba el `KnnSettings` con validación de arriba; la prueba real de estas reglas
+es `SearchQueryValidatorTest`)
 
 ```java
 @DisplayName("KnnSettings")
@@ -596,13 +626,16 @@ violación.
 | Complejidad ciclomática | Checkstyle `CyclomaticComplexity` / PMD | 10 por método |
 | Complejidad cognitiva | PMD `CognitiveComplexity` | 15 |
 | Sentencias por método / clase | PMD `NcssCount` | 25 / 250 |
-| Anidamiento | Checkstyle `NestedIfDepth`, `NestedForDepth`, `NestedTryDepth` | 2 / 1 / 1 |
+| Anidamiento de `if` | Checkstyle `NestedIfDepth` (`max` 2) / PMD `AvoidDeeplyNestedIfStmts` (`problemDepth` 3) | Como máximo dos `if` uno dentro de otro: PMD marca el tercero |
+| Anidamiento de `for` / `try` | Checkstyle `NestedForDepth`, `NestedTryDepth` (`max` 1) | Como máximo un `for` dentro de otro y un `try` dentro de otro |
+| `return` por método | Checkstyle `ReturnCount` | 3 (2 en métodos `void`) |
+| Componentes de un `record` | Checkstyle `RecordComponentNumber` | 35 |
 | Tamaño de archivo y línea | Checkstyle `FileLength`, `LineLength` | 400 / 120 |
 | Clases dios / demasiados métodos | PMD `GodClass`, `TooManyMethods` | 20 métodos |
 | Javadoc en API pública | Checkstyle `MissingJavadocType`, `MissingJavadocMethod`, `JavadocMethod`, `SummaryJavadoc` | Obligatorio |
 | `catch` vacío o genérico | Checkstyle `EmptyCatchBlock`, `IllegalCatch` (`JM-ERR-01`) / PMD | Prohibido |
 | Consola y `printStackTrace` | Checkstyle `JM-LOG-01` / PMD `SystemPrintln`, `AvoidPrintStackTrace` | Prohibido |
-| Inyección por campo | Checkstyle `JM-SPR-01` | Prohibido |
+| Inyección por campo | Checkstyle `JM-SPR-01` | Prohibido; también marca una línea que solo contiene `@Autowired` |
 | `Date`, `Calendar`, `SimpleDateFormat` | Checkstyle `JM-TIME-01` | Prohibido |
 | Secretos literales | Checkstyle `JM-SEC-01` | Prohibido |
 | Jackson 2 databind | Checkstyle `JM-DEP-01` | Prohibido |

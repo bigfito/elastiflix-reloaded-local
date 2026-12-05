@@ -30,19 +30,24 @@ Demo web de búsqueda **full-text (BM25)**, **vectorial (k-NN)** e **híbrida (R
 variante local: corre solo en tu máquina, donde un solo `compose.yml` levanta el clúster de Elasticsearch 9.5.7 de
 3 nodos, Kibana, TEI con Qwen3 y la propia aplicación.
 
-- **[elastiflix-reloaded](https://github.com/bigfito/elastiflix-reloaded)**: la demo vigente (Java 25, Spring Boot 4.1, Elasticsearch Serverless; búsqueda full-text, k-NN e híbrida con RRF, y carga de datos incluida).
-- [elastiflix-java](https://github.com/bigfito/elastiflix-java): versión anterior, que compara seis modos de búsqueda (ELSER, E5, reranking).
-- [elastiflix-loader-java](https://github.com/bigfito/elastiflix-loader-java): cargador masivo del índice `elastiflix-movies` que usa `elastiflix-java`.
-- Inspirada en la demo original de Elastic, [elastic/Elastiflix](https://github.com/elastic/Elastiflix) (fork en [bigfito/elastiflix](https://github.com/bigfito/elastiflix)).
+- **[elastiflix-reloaded](https://github.com/bigfito/elastiflix-reloaded)**: la demo vigente (Java 25, Spring Boot,
+  Elasticsearch gestionado en la nube; búsqueda full-text, k-NN e híbrida con RRF, y carga de datos incluida).
+- [elastiflix-java](https://github.com/bigfito/elastiflix-java): versión anterior, que compara seis modos de búsqueda
+  (ELSER, E5, reranking).
+- [elastiflix-loader-java](https://github.com/bigfito/elastiflix-loader-java): cargador masivo del índice
+  `elastiflix-movies` que usa `elastiflix-java`.
+- Inspirada en la demo original de Elastic, [elastic/Elastiflix](https://github.com/elastic/Elastiflix) (fork en
+  [bigfito/elastiflix](https://github.com/bigfito/elastiflix)).
 
 ## 🎯 Objetivo
 
 Elastiflix-Movies Java es una demo académica que pone lado a lado las tres formas de buscar en Elasticsearch:
 
-- **Full-text:** encuentra las películas cuyo título o sinopsis contiene tus palabras.
-- **Vectorial:** encuentra las películas cuya sinopsis *significa* algo parecido a lo que describes, aunque no comparta
-  ninguna palabra.
-- **Híbrida:** combina las dos listas en una sola.
+- $\color{#1F6FA8}{\textsf{Full-text}}$ **(BM25):** encuentra las películas cuyo título o sinopsis contiene tus
+  palabras.
+- $\color{#6A50C8}{\textsf{Vectorial}}$ **(k-NN):** encuentra las películas cuya sinopsis *significa* algo parecido a
+  lo que describes, aunque no comparta ninguna palabra.
+- $\color{#A8336B}{\textsf{Híbrida}}$ **(RRF):** combina las dos listas en una sola.
 
 Cada resultado muestra de dónde sale su puntuación, así que puedes ver por qué una película aparece primero en un
 modo y más abajo en otro. La aplicación también deja **cargar y validar** películas (una por una o desde archivos
@@ -53,9 +58,30 @@ modo y más abajo en otro. La aplicación también deja **cargar y validar** pel
 > comercial. La información de las películas pertenece a sus fuentes, [TMDB](https://www.themoviedb.org/) y
 > [Wikipedia](https://en.wikipedia.org/); ver [Créditos y aviso de uso](#-créditos-y-aviso-de-uso).
 
+## ⚡ En 30 segundos
+
+Para quien ya conoce Docker y Elasticsearch. Necesitas Docker Compose 2.20 o más, ~14 GiB de RAM libres y, de
+preferencia, una GPU NVIDIA (ver [Requisitos](#1-requisitos)).
+
+```bash
+git clone https://github.com/bigfito/elastiflix-reloaded-local.git && cd elastiflix-reloaded-local
+cp .env.example .env    # cambia las 2 contraseñas y las 3 claves de Kibana; sin GPU: COMPOSE_PROFILES=cpu
+docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait    # solo la primera vez
+docker compose ps       # es01–es03, kibana, tei (o tei-cpu) y app en healthy
+```
+
+Abre http://localhost:8080 › **Cargar datos** › **Importar .json** › modo **bulk** ›
+`elasticsearch/fixtures/movies-sample.json` y busca. Los arranques siguientes son `docker compose up -d --wait`. La
+guía completa, paso a paso, está en [Guía de inicio](#-guía-de-inicio-de-principio-a-fin).
+
+> [!TIP]
+> ¿Un término nuevo (HNSW, RRF, nDCG@10, bind mount…)? Está explicado en el [Glosario](#-glosario).
+
 ## 📚 Contenido
 
 - [🗂️ Familia Elastiflix](#️-familia-elastiflix)
+- [🎯 Objetivo](#-objetivo)
+- [⚡ En 30 segundos](#-en-30-segundos)
 - [✨ Qué puedes hacer](#-qué-puedes-hacer)
 - [🚀 Guía de inicio, de principio a fin](#-guía-de-inicio-de-principio-a-fin)
 - [🔎 Los tres modos de búsqueda](#-los-tres-modos-de-búsqueda)
@@ -70,6 +96,7 @@ modo y más abajo en otro. La aplicación también deja **cargar y validar** pel
 - [🧰 Stack](#-stack)
 - [✅ Calidad de código](#-calidad-de-código)
 - [📸 Capturas](#-capturas)
+- [🧠 Glosario](#-glosario)
 - [📖 Documentación](#-documentación)
 - [🙏 Créditos y aviso de uso](#-créditos-y-aviso-de-uso)
 
@@ -83,10 +110,17 @@ modo y más abajo en otro. La aplicación también deja **cargar y validar** pel
 | 📋 | **Resultados** `GET /buscar` | Puntuaciones de cada modo, filtros con conteos, paginación de 25 · 50 · 100 |
 | 🎬 | **Detalle** `GET /pelicula/{id}` | Ficha técnica completa, cifras en USD y regreso a los resultados con la búsqueda intacta |
 | 📥 | **Cargar datos** `GET /cargar` | Registro individual o archivos `.json` / `.csv`, validados contra el mapping; modos append y bulk |
-| ℹ️ | **Acerca de** `GET /acerca` | Cómo funciona cada modo, los resultados y filtros, cómo se cargan y validan los datos, la precisión medida, todos los campos del catálogo y los créditos |
+| ℹ️ | **Acerca de la demo** `GET /acerca` | Cómo funciona cada modo, los resultados y filtros, cómo se cargan y validan los datos, la precisión medida, todos los campos del catálogo y los créditos |
 
 Toda la interfaz está en **español e inglés**: selector «ES · EN» en el encabezado, parámetro `?lang=en` y cookie
 `elastiflix-lang`. El pie muestra el índice vigente y cuántas películas tiene.
+
+<details>
+<summary>📸 Ver la página «Acerca de la demo» (captura de página completa)</summary>
+
+<img src="docs/capturas/acerca.png" alt="Página «Acerca de la demo»: cómo funciona cada modo de búsqueda, la carga de datos, los campos del catálogo y los créditos" width="720">
+
+</details>
 
 ---
 
@@ -99,11 +133,11 @@ aplicación en http://localhost:8080), habrás creado tu catálogo y habrás pro
 
 | Necesitas | Para qué |
 |---|---|
-| 🐳 **Docker** con Compose v2+ y **~14 GiB de RAM** libres | Levantar el stack completo: `3 × 3 GiB` de Elasticsearch + `2 GiB` de Kibana + `~1.7 GiB` de TEI (GPU) + `1 GiB` de la aplicación. En Linux o en la VM de Docker Desktop / WSL2 hace falta `vm.max_map_count ≥ 262144` (en Linux nativo: `sudo sysctl -w vm.max_map_count=262144`) |
-| 🎮 **GPU NVIDIA** *(recomendada)* | Ejecutar TEI con `Qwen3-Embedding-0.6B` (`COMPOSE_PROFILES=gpu`, requiere NVIDIA Container Toolkit). Sin GPU existe la variante `cpu` para buscar y probar el catálogo de muestra (paso 4) |
+| 🐳 **Docker** con **Compose 2.20 o más** y RAM libre: **~14 GiB** con el perfil `gpu`, **~16 GiB** con el perfil `cpu` | Levantar el stack completo: `3 × 3 GiB` de Elasticsearch + `2 GiB` de Kibana + TEI (`~1.7 GiB` en GPU, `~4 GiB` en CPU) + `1 GiB` de la aplicación. Compose 2.20 es el mínimo porque `compose.yml` usa `depends_on.required`. En Linux o en la VM de Docker Desktop / WSL2 hace falta `vm.max_map_count ≥ 262144` (en Linux nativo: `sudo sysctl -w vm.max_map_count=262144`) |
+| 🎮 **GPU NVIDIA** *(recomendada)* | Ejecutar TEI con `Qwen3-Embedding-0.6B` (`COMPOSE_PROFILES=gpu`). Requiere NVIDIA Container Toolkit y un controlador con CUDA 12.2 o más. La imagen del servicio `tei`, `89-1.10.1`, está compilada para GPU Ada Lovelace (RTX 40xx, L4); con otra GPU cambia la etiqueta en `compose.yml`: `86-1.10.1` (RTX 30xx, A10), `1.10.1` (A100), `turing-1.10.1` (RTX 20xx, T4; experimental), `hopper-1.10.1` (H100) o `120-1.10.1` (RTX 50xx; experimental). Sin una GPU compatible usa la variante `cpu` (paso 4), que sirve para buscar y probar el catálogo de muestra |
 | 🐙 **Git** | Clonar el repositorio. En **Windows**, usa **Git Bash** para todos los comandos de esta guía (si pasas rutas internas `/…` a `docker`, antepón `MSYS_NO_PATHCONV=1`) |
 | 🌐 **Un navegador** | Usar la aplicación (`http://localhost:8080`) y Kibana (`http://127.0.0.1:5602`) |
-| ☕ **JDK 25** *(solo para pruebas y desarrollo)* | Ya **no** hace falta para correr la aplicación (el `Dockerfile` la compila dentro de Docker); sí para `./mvnw verify`, `-Pit` o ejecutar desde el IDE. Maven no hace falta: viene `./mvnw` |
+| ☕ **JDK 25** *(solo para pruebas y desarrollo)* | **No** hace falta para correr la aplicación (el `Dockerfile` la compila dentro de Docker); sí para `./mvnw verify`, `-Pit` o ejecutar desde el IDE. Maven no hace falta: viene `./mvnw` |
 | 🟢 **Node.js 22 o más** *(opcional)* | Para las pruebas de navegador y la regeneración de capturas con Playwright |
 
 ### 2. Clona el repositorio y configura `.env`
@@ -114,30 +148,38 @@ cd elastiflix-reloaded-local
 cp .env.example .env
 ```
 
-Abre `.env` y **cambia los cinco marcadores** de la sección del clúster propio antes del primer arranque:
+Abre `.env` y **cambia los cinco marcadores** de la sección «Clúster propio» antes del primer arranque. En
+`.env.example` traen estos valores:
 
 ```dotenv
-ELASTIC_PASSWORD=<tu-contrasena-de-elastic>
-KIBANA_PASSWORD=<tu-contrasena-de-kibana-system>
-KIBANA_SECURITY_ENCRYPTION_KEY=<cadena-aleatoria-de-al-menos-32-caracteres-1>
-KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY=<cadena-aleatoria-de-al-menos-32-caracteres-2>
-KIBANA_REPORTING_ENCRYPTION_KEY=<cadena-aleatoria-de-al-menos-32-caracteres-3>
+ELASTIC_PASSWORD=cambia-esta-contrasena
+KIBANA_PASSWORD=cambia-esta-contrasena
+KIBANA_SECURITY_ENCRYPTION_KEY=cambia-esta-clave-de-cifrado-de-kibana-01
+KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY=cambia-esta-clave-de-cifrado-de-kibana-02
+KIBANA_REPORTING_ENCRYPTION_KEY=cambia-esta-clave-de-cifrado-de-kibana-03
 ```
 
-- **Contraseñas:** no uses comillas dobles (`"`), dos puntos (`:`) ni barras invertidas (`\`); `es-apikey` las rechaza.
+- **Contraseñas:** de **6 caracteres o más**, sin comillas dobles (`"`), dos puntos (`:`) ni barras invertidas (`\`),
+  que `es-apikey` rechaza, y sin `$`, que Docker Compose interpreta como el inicio de una variable.
   `ELASTIC_PASSWORD` queda fijada en `elasticsearch/data/` durante el primer arranque: no la cambies después en `.env`.
-- **Claves de Kibana:** tres cadenas distintas de **32 caracteres o más** (por ejemplo, generadas con `openssl rand -hex 32`).
-- **Conexión de la aplicación:** deja **comentadas** `ELASTICSEARCH_URL`, `ELASTICSEARCH_API_KEY` y
-  `ELASTICSEARCH_CA_CERT` al inicio de `.env` (no las dejes descomentadas y vacías: un valor vacío taparía
-  `.cluster/elasticsearch.env`; ver [Configuración](#️-configuración)).
-- `.env`, `.env.local`, `.cluster/` y el contenido de `elasticsearch/data/` (salvo `.gitkeep`) están en `.gitignore` y
-  en `.dockerignore`: nunca se suben a Git ni entran en la imagen de Docker.
+- **Claves de Kibana:** tres cadenas distintas de **32 caracteres o más** (por ejemplo, generadas con
+  `openssl rand -hex 32`).
+- **Conexión de la aplicación:** con el clúster de `compose.yml`, deja **comentadas** `ELASTICSEARCH_URL`,
+  `ELASTICSEARCH_API_KEY` y `ELASTICSEARCH_CA_CERT` al inicio de `.env`. No las dejes descomentadas y vacías: un
+  valor vacío taparía el de `.cluster/elasticsearch.env` (ver [Configuración](#️-configuración)). La única excepción
+  es apuntar a otro clúster (paso 9), donde `ELASTICSEARCH_CA_CERT=` vacía sí es intencional.
+- `.env`, `.env.local`, `.cluster/` y el contenido de `elasticsearch/data/` (salvo `.gitkeep`) están en `.gitignore`
+  y en `.dockerignore`: nunca se suben a Git ni entran en la imagen de Docker.
 
 > [!IMPORTANT]
 > Ejecuta todos los comandos **desde la raíz del repositorio**: tanto Docker Compose como la aplicación leen `.env` y
 > `.cluster/elasticsearch.env` desde esa carpeta.
 
 ### 3. Primer arranque y comprobación del stack
+
+> [!IMPORTANT]
+> **Sin GPU NVIDIA compatible, haz primero el paso 4** (poner `COMPOSE_PROFILES=cpu` en `.env`) y vuelve aquí. Si
+> arrancas con el perfil `gpu` sin una GPU compatible, el servicio `tei` no arranca y `--wait` falla.
 
 La **primera vez** (una sola vez cuando `elasticsearch/data/` está vacía), incluye `compose.bootstrap.yml` para que los
 tres nodos formen el clúster inicial:
@@ -146,21 +188,35 @@ tres nodos formen el clúster inicial:
 docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait
 ```
 
-En ese arranque ocurre todo en orden:
+Este primer `up` también **construye la imagen de `app`**: el `Dockerfile` compila la aplicación con Maven dentro de
+Docker y descarga sus dependencias, así que tarda unos minutos más que los arranques siguientes. Compose arranca cada
+servicio cuando terminan aquellos de los que depende (`depends_on`):
 
-1. `setup` prepara las subcarpetas de datos en `elasticsearch/data/` (`es01`–`es03` y `kibana`, dueño `1000:0`), genera
-   en `.cluster/certs/` la CA privada (`ca/ca.crt`) y los certificados TLS de `es01`–`es03` (si no existen) y termina
-   (`Exited (0)`).
+```mermaid
+flowchart LR
+  setup["setup<br/>carpetas de datos · CA · certificados"] --> es["es01 → es02 → es03"]
+  es -->|"es01 healthy"| apikey["es-apikey<br/>kibana_system · API key"]
+  es -->|"los 3 healthy"| kibana["kibana"]
+  apikey --> kibana
+  apikey --> app["app"]
+  tei["tei / tei-cpu<br/>sin dependencias: arranca en paralelo"] -->|"healthy"| app
+```
+
+1. `setup` prepara las subcarpetas de datos en `elasticsearch/data/` (`es01`–`es03` y `kibana`, dueño `1000:0`),
+   genera en `.cluster/certs/` la CA privada (`ca/ca.crt`) y los certificados TLS de `es01`–`es03` (si no existen) y
+   termina (`Exited (0)`).
 2. `es01`, `es02` y `es03` arrancan Elasticsearch 9.5.7 con licencia `basic`, TLS y sus datos montados en
    `elasticsearch/data/es01`–`es03`; solo `es01` publica puerto en tu máquina (`127.0.0.1:9201`).
-3. `es-apikey` asigna la contraseña de `kibana_system`, crea la API key `elastiflix-reloaded-app` con privilegios
-   mínimos sobre `elastiflix-*`, escribe `.cluster/elasticsearch.env` y termina (`Exited (0)`).
-4. `tei` descarga `Qwen/Qwen3-Embedding-0.6B` de Hugging Face en el volumen `elastiflix-local_tei-models` (tarda unos
-   minutos la primera vez; si el volumen ya existía de otro proyecto, Compose muestra un aviso esperado) y escucha en
+3. `es-apikey` espera a que `es01` esté sano, asigna la contraseña de `kibana_system`, crea la API key
+   `elastiflix-reloaded-app` con privilegios mínimos sobre `elastiflix-*`, escribe `.cluster/elasticsearch.env` y
+   termina (`Exited (0)`).
+4. `tei` (o `tei-cpu` con el perfil `cpu`) no depende de nadie: arranca en paralelo desde el principio, descarga
+   `Qwen/Qwen3-Embedding-0.6B` de Hugging Face en el volumen `elastiflix-local_tei-models` (tarda unos minutos la
+   primera vez; si el volumen ya existía de otro proyecto, Compose muestra un aviso esperado) y escucha en
    `127.0.0.1:8085`.
-5. `kibana` (`127.0.0.1:5602`, con sus datos en `elasticsearch/data/kibana`) y `app` (imagen construida con el
-   `Dockerfile`, `127.0.0.1:8080`) quedan `healthy` y `--wait` termina con código `0`. Mientras descarga imágenes o el
-   modelo puedes ver el avance en otra terminal con `docker compose logs -f`.
+5. `kibana` (`127.0.0.1:5602`, con sus datos en `elasticsearch/data/kibana`) y `app` (`127.0.0.1:8080`) quedan
+   `healthy` y `--wait` termina con código `0`. Mientras descarga imágenes o el modelo puedes ver el avance en otra
+   terminal con `docker compose logs -f`.
 
 Comprueba que todos los servicios están listos:
 
@@ -168,7 +224,8 @@ Comprueba que todos los servicios están listos:
 docker compose ps
 ```
 
-`es01`–`es03`, `kibana`, `tei` y `app` deben figurar como `healthy`. Verifica también los endpoints desde tu máquina:
+`es01`–`es03`, `kibana`, `tei` (o `tei-cpu`) y `app` deben figurar como `healthy`. Verifica también los endpoints desde
+tu máquina:
 
 ```bash
 # Elasticsearch 9.5.7 con la CA y la API key generadas en .cluster/elasticsearch.env
@@ -188,19 +245,27 @@ http://127.0.0.1:5602 puedes entrar a Kibana con el usuario `elastic` y la `ELAS
 
 ### 4. Variante sin GPU (CPU)
 
-Si tu máquina no tiene GPU NVIDIA, cambia `COMPOSE_PROFILES=cpu` en `.env` antes del paso 3 (o pásalo en la orden):
+Si tu máquina no tiene una GPU NVIDIA compatible (ver [Requisitos](#1-requisitos)), haz este paso **antes del primer
+arranque del paso 3**. En `.env`, cambia esta línea:
+
+```dotenv
+COMPOSE_PROFILES=cpu
+```
+
+Con eso, todas las órdenes `docker compose` de esta guía usan la variante CPU sin cambiar nada más. También puedes
+pasarlo en la línea de órdenes, pero entonces tienes que **repetirlo en cada orden** `docker compose` (`up`, `ps`,
+`logs`, `down`…), porque una orden sin él vuelve a leer el valor de `.env`:
 
 ```bash
-# Primer arranque sin GPU
+# Solo si no lo cambiaste en .env: primer arranque y arranques siguientes sin GPU
 COMPOSE_PROFILES=cpu docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait
-
-# Arranques siguientes sin GPU
 COMPOSE_PROFILES=cpu docker compose up -d --wait
 ```
 
-Arranca `tei-cpu` en el mismo puerto `127.0.0.1:8085` y con el alias de red `tei` (la app sigue llamando a
-`http://tei:80`), ajustado con `--max-batch-tokens 2048` para arrancar en ~30 s sin pasar de ~4 GiB de RAM. No actives
-`gpu` y `cpu` a la vez: comparten puerto. Si cambias de perfil, haz `docker compose down` antes de levantar el otro.
+El perfil `cpu` arranca `tei-cpu` en el mismo puerto `127.0.0.1:8085` y con el alias de red `tei` (la app sigue
+llamando a `http://tei:80`), ajustado con `--max-batch-tokens 2048` para arrancar en ~30 s sin pasar de ~4 GiB de RAM.
+No actives `gpu` y `cpu` a la vez: comparten puerto. Si cambias de perfil, haz `docker compose down` antes de levantar
+el otro.
 
 > [!NOTE]
 > **Alcance en CPU.** `tei-cpu` sirve para buscar en los tres modos y para cargar el archivo de muestra de 4 películas
@@ -225,30 +290,52 @@ la carga ya rechaza ese archivo antes de escribir (`EFX-ING-007`).
 3. Elige `elasticsearch/fixtures/movies-sample.json`: cuatro películas reales (Titanic, Inception, WALL·E y The
    Equalizer 2).
 4. Pulsa **Validar archivo**. Cuando la validación termine, pulsa **Reemplazar el catálogo con 4 registros**.
-5. Cuando el paso 5, «Publicación», quede completado, recarga la página: el pie muestra el índice nuevo y
+5. Cuando el paso 5, «Publicación», quede en «completado», recarga la página: el pie muestra el índice nuevo y
    **4 películas**.
+
+<details>
+<summary>📸 Ver cómo se ve un archivo validado y listo para importar (captura con un <code>.csv</code>)</summary>
+
+<img src="docs/capturas/cargar-csv-valido.png" alt="Cargar datos: un archivo CSV validado contra el mapping, con el modo de carga y el botón para importar" width="720">
+
+</details>
 
 Para tener el **catálogo completo de 6 899 películas** (con GPU), usa los archivos de [`data/`](data/README.md): carga
 `elastiflix-reloaded_01.json` en **bulk** y después `_02` a `_07` en **append** (o los mismos en `.csv`). Cada parte
-pesa menos de 5 MB y también sirve sola, en bulk, como un catálogo más chico de unas 985 películas; con GPU las 7 partes
-tardan unos tres minutos en total sobre carpetas de Windows (~193 s medidos). También puedes crear el catálogo guardando una película en **Registro
-individual** (`id`, `title` y `plot` son obligatorios). Para cargar tu propio catálogo, revisa
-[Carga de datos](#-carga-de-datos); «Acerca de» › «El catálogo» lista cada campo y si es obligatorio.
+pesa 5 MB o menos y también sirve sola, en bulk, como un catálogo más chico de unas 985 películas; con GPU las 7 partes
+tardan unos tres minutos en total sobre carpetas de Windows (~193 s medidos). También puedes crear el catálogo
+guardando una película en **Registro individual** (`id`, `title` y `plot` son obligatorios). Para cargar tu propio
+catálogo, revisa [Carga de datos](#-carga-de-datos); «Acerca de la demo» › «El catálogo» lista cada campo y si es
+obligatorio.
 
 ### 7. Busca
 
 En **Inicio**, con el catálogo de muestra de 4 películas, prueba:
 
+<img src="docs/capturas/inicio.png" alt="Página de inicio: cuadro de búsqueda, selector de modo (full-text, vectorial, híbrida) con sus ajustes y sugerencias de consulta" width="720">
+
 | Modo | Escribe | Qué esperar |
 |---|---|---|
-| Full-text | `titanic` | Coincidencia por palabra en el título |
-| Vectorial | `un barco de lujo choca con un iceberg en su viaje inaugural` | Titanic primero en los tres campos vectoriales, aunque ninguna palabra coincida con el título |
-| Híbrida | `sueños dentro de sueños` | Inception primero; cada tarjeta muestra BM25, k-NN, RRF y su posición en cada lista |
+| $\color{#1F6FA8}{\textsf{Full-text}}$ | `titanic` | Coincidencia por palabra en el título |
+| $\color{#6A50C8}{\textsf{Vectorial}}$ | `un barco de lujo choca con un iceberg en su viaje inaugural` | Titanic primero en los tres campos vectoriales, aunque ninguna palabra coincida con el título |
+| $\color{#A8336B}{\textsf{Híbrida}}$ | `sueños dentro de sueños` | Inception primero. Ningún título de la muestra contiene esas palabras, así que la lista BM25 queda vacía: cada tarjeta muestra BM25 «fuera de su top 100» y el orden lo decide solo k-NN |
+
+El caso híbrido es instructivo: muestra cómo se comporta RRF cuando una de las dos listas está vacía. Cada película
+suma solo `1 / (60 + posición en k-NN)`, así que la lista fusionada repite el orden de la vectorial. Con una consulta
+que sí coincida con algún título (por ejemplo `titanic`), las dos listas aportan puntos.
 
 Pulsa el título de una película para abrir su detalle, y cambia a **EN** en el encabezado para ver la interfaz en
 inglés. Con solo cuatro películas, cualquier búsqueda vectorial devuelve las cuatro en algún orden: el interés está en
-el orden y en las puntuaciones (sobre el catálogo completo de 6 899 películas, la consulta del barco coloca primero a
-*Titanic II* y deja a *Titanic* dentro del top 100).
+el orden y en las puntuaciones.
+
+> [!NOTE]
+> **Con el catálogo completo de 6 899 películas** el resultado cambia. La consulta del barco coloca primero a
+> *Titanic II*, y *Titanic* queda en el puesto 81–85 con `plot_256`, 47–48 con `plot_512` y 38 con `plot_1024` (el
+> rango cubre lo observado en las dos copias del índice; evidencia en
+> [`VectorSearchIT`](src/test/java/com/bigfito/elastiflix/search/strategy/VectorSearchIT.java)). Las sugerencias de
+> **Inicio** muestran, junto a cada consulta, la posición medida de su película en cada campo. Por ejemplo, «un
+> romance a bordo del transatlántico que se hunde en el Atlántico Norte en 1912» coloca a *Titanic* en el puesto 9
+> con `plot_256`, 4 con `plot_512` y 3 con `plot_1024`.
 
 ### 8. Uso diario y ejecución desde el IDE
 
@@ -263,21 +350,25 @@ mientras que el modelo de TEI permanece en el volumen con nombre **`elastiflix-l
   ```bash
   docker compose down
   ```
-  **Sigue sin recomendarse pasar `-v`**: `down -v` ya no borra los datos del clúster ni de Kibana (porque viven en
-  `elasticsearch/data/`), pero sí intentaría eliminar el volumen del modelo (`elastiflix-local_tei-models`) y obligaría a
-  descargarlo de nuevo.
+  **No pases `-v`.** Los datos del clúster y de Kibana viven en `elasticsearch/data/` y `down -v` no los toca, pero
+  sí intentaría eliminar el volumen del modelo (`elastiflix-local_tei-models`) y obligaría a descargarlo de nuevo.
 - **Respaldo:** con el stack detenido (`docker compose down`), basta con copiar `elasticsearch/data/` y `.cluster/` a
   otro lugar seguro.
-- **Reinicio desde cero:** detén el stack y borra las cuatro subcarpetas de datos (conservando `.gitkeep`), luego vuelve
-  a lanzar el primer arranque con `compose.bootstrap.yml`:
+- **Reinicio desde cero:** detén el stack y borra las cuatro subcarpetas de datos (conservando `.gitkeep`), luego
+  vuelve a lanzar el primer arranque con `compose.bootstrap.yml`:
   ```bash
   docker compose down
   rm -rf elasticsearch/data/es01 elasticsearch/data/es02 elasticsearch/data/es03 elasticsearch/data/kibana
   docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait
   ```
   Si conservas `.cluster/`, `setup` reutiliza la CA y los certificados existentes, y `es-apikey` detecta que la API key
-  anterior de `.cluster/elasticsearch.env` ya no autentica en el clúster nuevo y escribe una nueva automáticamente. Si
+  anterior de `.cluster/elasticsearch.env` ya no autentica en el clúster nuevo y crea una nueva automáticamente. Si
   también borras `.cluster/`, se regeneran tanto la CA como la API key.
+- **En Linux nativo, si tu usuario no tiene el UID 1000:** los archivos de `elasticsearch/data/` pertenecen a
+  `1000:0` (el usuario de Elasticsearch y Kibana dentro de los contenedores) y tu usuario no puede leerlos todos ni
+  borrarlos. Respalda con `sudo cp -a elasticsearch/data <destino>` (conserva dueños y permisos) y reinicia con
+  `sudo rm -rf elasticsearch/data/es01 elasticsearch/data/es02 elasticsearch/data/es03 elasticsearch/data/kibana`
+  (sin tocar `.gitkeep`). Consulta tu UID con `id -u`.
 - **Rendimiento en Windows:** en Docker Desktop (WSL2), guardar los datos en una carpeta del disco de Windows es más
   lento en escritura que un volumen de Docker: cargar completo el catálogo de 7 partes con GPU tardó **~193 s** sobre
   `elasticsearch/data/` frente a **~141 s** en volúmenes (~37 % más), y un arranque posterior con el catálogo cargado
@@ -296,32 +387,49 @@ mientras que el modelo de TEI permanece en el volumen con nombre **`elastiflix-l
 
 Si ya administras otro Elasticsearch 9.x y quieres apuntar la aplicación a ese clúster en lugar del de `compose.yml`,
 descomenta estas tres variables en `.env` (o escríbelas en `.env.local`, que tiene prioridad sobre `.env` y sobre
-`.cluster/elasticsearch.env`):
+`.cluster/elasticsearch.env`).
+
+> [!IMPORTANT]
+> Esto solo afecta a la aplicación que corre **fuera de Docker**: desde el IDE o con `./mvnw` (paso 8) y las pruebas
+> `-Pit`. El contenedor `app` nunca lee `.env` ni `.env.local` y siempre usa el clúster de `compose.yml`. Detenlo con
+> `docker compose stop app` para que no ocupe el puerto `8080` ni se confunda con la aplicación que apunta al otro
+> clúster.
 
 ```dotenv
-ELASTICSEARCH_URL=https://localhost:9200
-ELASTICSEARCH_API_KEY=<tu-api-key>
+ELASTICSEARCH_URL=https://<host>:<puerto>
+ELASTICSEARCH_API_KEY=<valor-encoded-de-la-api-key>
 ELASTICSEARCH_CA_CERT=<ruta-absoluta-al-pem-de-la-ca>
 ```
 
-Si la CA de ese clúster ya es de confianza del sistema, deja `ELASTICSEARCH_CA_CERT=` vacía; en Windows, pon las rutas
-con espacios o barras invertidas entre comillas simples (`'E:\mis certificados\ca.crt'`). Si creas una API key limitada
-en ese clúster (`Stack Management › API keys` o `POST /_security/api_key`), estos son los privilegios que usa la
-aplicación:
+- **CA:** pon la ruta del PEM de la CA de ese clúster. Si su CA ya es de confianza de la JVM (por ejemplo, un
+  certificado público), deja la línea **descomentada y vacía**, `ELASTICSEARCH_CA_CERT=`. Aquí el vacío es
+  intencional (la excepción al aviso del paso 2): tapa la CA de `.cluster/elasticsearch.env`, que es la del clúster de
+  `compose.yml` y no sirve para otro clúster. En Windows, pon las rutas con espacios o barras invertidas entre
+  comillas simples (`'E:\mis certificados\ca.crt'`).
+- **API key:** créala en ese clúster con los privilegios mínimos que usa la aplicación, igual que hace
+  `docker/es-apikey.sh` con el clúster propio. Por ejemplo, desde **Kibana › Dev Tools**:
 
-```json
+```
+POST /_security/api_key
 {
-  "elastiflix": {
-    "cluster": ["monitor", "cancel_task"],
-    "indices": [
-      {
-        "names": ["elastiflix-*"],
-        "privileges": ["create_index", "delete_index", "read", "write", "view_index_metadata", "manage"]
-      }
-    ]
+  "name": "elastiflix-reloaded-app",
+  "role_descriptors": {
+    "elastiflix-reloaded-app": {
+      "cluster": ["monitor", "cancel_task"],
+      "indices": [
+        {
+          "names": ["elastiflix-*"],
+          "privileges": ["create_index", "delete_index", "read", "write", "view_index_metadata", "manage"]
+        }
+      ]
+    }
   }
 }
 ```
+
+La respuesta trae varios campos (`id`, `name`, `api_key`, `encoded`). Copia el valor de **`encoded`** en
+`ELASTICSEARCH_API_KEY`: es el que la aplicación envía en la cabecera `Authorization: ApiKey …`. También puedes crearla
+en **Stack Management › API keys** con el mismo `role_descriptors`.
 
 Si ese clúster externo ya tenía un **índice concreto** llamado `elastiflix-reloaded` (no un alias), conviértelo antes de
 cargar con este comando de una sola ejecución, que lo reindexa a `elastiflix-reloaded-<AAAAMMDD-HHMMSS>` con el mapping
@@ -385,12 +493,20 @@ sin cuantización): la única diferencia es el número de dimensiones. **Precisi
 > a `0.528` en 1024) y queda en `0.501–0.524` de nDCG frente a `0.507` en 1024. 763 pares (consulta, película) de algún
 > top 10 de las 10 configuraciones todavía no tienen juicio y cuentan como no relevantes, así que Qwen3 puede estar algo
 > submedido. Aun así, en este harness queda claramente por debajo del modelo anterior (ver
-> [eval/README.md](eval/README.md)).
+> [eval/README.md](eval/README.md#medición-actual--qwen3-embedding-06b)). No es una comparación controlada: aquella
+> medición usó otro modelo, en otro clúster y en otra fecha.
 
 Las consultas se envían a TEI con la instrucción
 `Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:` delante del texto
 (`\n` es un salto de línea y no hay espacio después de `Query:`); las sinopsis van tal cual, sin prefijo. La
 aplicación llama a `POST /embed` de TEI en lotes de 32.
+
+<details>
+<summary>📸 Ver una página de resultados vectoriales</summary>
+
+<img src="docs/capturas/resultados-vectorial.png" alt="Resultados de una búsqueda vectorial: cada tarjeta muestra la similitud k-NN, con los filtros a un lado" width="720">
+
+</details>
 
 ### 🔀 Híbrida · RRF
 
@@ -406,7 +522,15 @@ retriever `rrf` de Elasticsearch: necesita una licencia de pago y el clúster lo
 | Empates | Primero la mejor posición en alguna de las dos listas; después, el `id` |
 
 Cada resultado muestra su puntuación BM25, su similitud k-NN, su posición en cada lista y la puntuación
-RRF: `Σ 1 / (60 + posición)`. La lista fusionada se corta en `k`.
+RRF: `Σ 1 / (60 + posición)`. La lista fusionada se corta en `k`. Si una película no aparece en una de las dos listas,
+la tarjeta lo indica con «fuera de su top `k`» y esa lista no le suma nada.
+
+<details>
+<summary>📸 Ver una página de resultados híbridos</summary>
+
+<img src="docs/capturas/resultados-hibrida.png" alt="Resultados de una búsqueda híbrida: cada tarjeta muestra la puntuación BM25, la similitud k-NN, su posición en cada lista y la puntuación RRF" width="720">
+
+</details>
 
 ### 📏 Qué modo conviene, según el harness
 
@@ -415,10 +539,16 @@ mejores películas quedaron arriba.
 
 | Configuración | Total | es · trama | en · trama | es · título | en · título |
 |---|---|---|---|---|---|
-| `knn_plot_512` | **0.501–0.524** | 0.450–0.511 | 0.647 | 0.038 | 0.680 |
+| `knn_plot_512` | **0.501–0.524** | **0.450–0.511** | 0.647 | 0.038 | 0.680 |
 | `knn_plot_1024` | **0.507** | **0.491** | 0.625 | **0.079** | 0.629 |
-| `rrf_title_knn256` (por defecto) | 0.306 | 0.257 | 0.265 | 0.015 | **0.867** |
+| `rrf_title_knn256` (por defecto) | 0.306 | 0.257 | 0.265 | 0.015 | 0.867 |
 | `rrf_plot_knn1024` | 0.481–0.482 | 0.345 | **0.685–0.687** | 0.034 | 0.726 |
+| `bm25_title` | 0.115–0.116 | 0.000 | 0.002 | 0.000 | **0.914–0.921** |
+
+En negrita, el mejor valor de cada columna entre estas filas. Un rango (`0.450–0.511`) es la diferencia entre las dos
+copias del índice; cuando el rango de una fila contiene el mejor valor de otra, las dos van en negrita porque la
+diferencia cabe en esa variación. La tabla completa, con las 10 configuraciones, está en
+[eval/README.md](eval/README.md#medición-actual--qwen3-embedding-06b).
 
 Medición del 4 dic 2026 con `RelevanceIT` y `CopySpreadIT`, con Qwen3-Embedding-0.6B sobre el índice vigente
 `elastiflix-reloaded-20261204-202843` en el clúster del compose. Las configuraciones `bm25_*` y `knn_*` se evalúan con
@@ -479,11 +609,10 @@ Un archivo se carga en uno de dos modos, que se elige en la tarjeta «Modo de ca
   Si un lote se rechaza (`EFX-IMP-008`) o la carga se cancela (`EFX-IMP-009`), lo ya escrito se queda y la página
   dice cuántas se agregaron.
 - **Bulk** (reemplaza el catálogo): las películas se escriben en un índice temporal nuevo que tiene **solo** las del
-  archivo; al publicar, el alias pasa a ese índice en una sola operación y el índice anterior se borra. Antes de importar,
-  la carga también borra los índices `<alias>-<AAAAMMDD-HHMMSS>` que no son el vigente (restos de cargas anteriores);
-  un índice que tiene otro alias nunca se borra. La página
-  avisa cuántas películas tiene el catálogo que se borra. Si algo falla antes de publicar, el catálogo queda como
-  estaba.
+  archivo; al publicar, el alias pasa a ese índice en una sola operación y el índice anterior se borra. Antes de
+  importar, la carga también borra los índices `<alias>-<AAAAMMDD-HHMMSS>` que no son el vigente (restos de cargas
+  anteriores); un índice que tiene otro alias nunca se borra. La página avisa cuántas películas tiene el catálogo que
+  se borra. Si algo falla antes de publicar, el catálogo queda como estaba.
 - **Sin catálogo:** bulk y el registro individual crean el índice con el mapping y el alias; append queda bloqueado
   (`EFX-IMP-010`) hasta que el catálogo exista.
 
@@ -494,11 +623,12 @@ completo que trae [`data/`](data/README.md), repartido en 7 partes.
 |---|---|
 | ✍️ Registro individual | Formulario con los campos del mapping (`id`, `title` y `plot` obligatorios, `plot` de al menos 40 caracteres); se revisa con las mismas reglas que un archivo y se escribe **directamente en el catálogo** |
 | 🧾 `.json` | Exportación del índice (objeto con `documents` y, opcionalmente, `mapping` y `document_count`), arreglo de películas o NDJSON |
-| 📊 `.csv` | UTF-8 con o sin BOM, separador coma, punto y coma o tabulador, **encabezado obligatorio**; listas, objetos anidados y `enrichment` como JSON en la celda |
+| 📊 `.csv` | UTF-8 con o sin BOM (el campo «Codificación» del formulario muestra esa única opción, «UTF-8, con o sin BOM», y no se puede cambiar), separador coma, punto y coma o tabulador, **encabezado obligatorio**; listas, objetos anidados y `enrichment` como JSON en la celda |
 
 - **Campos obligatorios:** en los dos formatos y en los dos modos, `id`, `title` y `plot` con valor (en `.csv`, como
-  columnas del encabezado); el resto es opcional. «Acerca de» › «El catálogo» lo dice campo por campo, y el mapping
-  completo está en [`elasticsearch/elastiflix-reloaded-mapping.json`](elasticsearch/elastiflix-reloaded-mapping.json).
+  columnas del encabezado); el resto es opcional. «Acerca de la demo» › «El catálogo» lo dice campo por campo, y el
+  mapping completo está en
+  [`elasticsearch/elastiflix-reloaded-mapping.json`](elasticsearch/elastiflix-reloaded-mapping.json).
 - **Antes de subir:** solo `.json` o `.csv`, sin dobles extensiones, máximo **25 MB** (tope fijo), UTF-8.
 - **Contra el mapping:** se revisa el archivo completo, todo o nada. Si algo no coincide, se muestra cada error
   (registro, `id`, campo, valor recibido, lo que espera el mapping) y se puede descargar el informe en CSV.
@@ -509,9 +639,9 @@ completo que trae [`data/`](data/README.md), repartido en 7 partes.
   omite y se conserva la primera aparición (`EFX-ING-024`).
 - **Texto:** al validar, un texto, un ítem de una lista de textos, el nombre de una palabra clave o de una
   colección y una etiqueta de `enrichment` se recortan, el espacio duro (U+00A0) pasa a espacio, los espacios
-  repetidos quedan en uno (los saltos de línea no se tocan) y el resultado se guarda en NFC. Si el valor cambia, se avisa (`EFX-ING-029`) y se conserva el texto ya normalizado. Si al
-  recortar queda vacío, sigue la regla de vacíos y esta advertencia no se suma. El `id` no se toca: un espacio
-  en él forma parte del identificador.
+  repetidos quedan en uno (los saltos de línea no se tocan) y el resultado se guarda en NFC. Si el valor cambia, se
+  avisa (`EFX-ING-029`) y se conserva el texto ya normalizado. Si al recortar queda vacío, sigue la regla de vacíos y
+  esta advertencia no se suma. El `id` no se toca: un espacio en él forma parte del identificador.
 - **Sinopsis:** un `plot` que es un marcador (por ejemplo `[No information found]` o `[No match found]`), que abre
   con una negativa del asistente («I don't have information», «Please provide») o que tiene menos de 40
   caracteres rechaza el archivo, o el registro individual (`EFX-ING-025`). Esas negativas solo cuentan al inicio:
@@ -555,26 +685,33 @@ Ninguna se reescribió: cada cambio copió, con código, el texto de una fuente 
   textos (`EFX-ING-029`). El catálogo de `data/` carga sin advertencias, y `ShippedCatalogValidationTest` lo comprueba
   en cada `./mvnw verify`.
 - Qué se corrigió, cómo se midió (M0 a M4) y qué quedó abierto está en
-  [`data-quality/APRENDIZAJES.md`](data-quality/APRENDIZAJES.md). El diagrama
-  [`docs/operacion-catalogo.mermaid`](docs/operacion-catalogo.mermaid) muestra el ciclo: cambios en `data/`, staging,
-  medición, publicación por alias, vuelta atrás y limpieza.
+  [`data-quality/APRENDIZAJES.md`](data-quality/APRENDIZAJES.md). [`data-quality/`](data-quality/README.md) es un
+  **registro histórico** de esa ronda 4, hecha sobre la versión anterior de la demo (Elasticsearch Serverless con un
+  modelo de Jina): sus cifras M0–M4 no se comparan con la
+  [medición actual](eval/README.md#medición-actual--qwen3-embedding-06b). El diagrama
+  [`docs/operacion-catalogo.mermaid`](docs/operacion-catalogo.mermaid) muestra el ciclo que siguió esa ronda: cambios
+  en `data/`, staging, medición, publicación por alias, vuelta atrás y limpieza.
 - **Catálogo local.** El catálogo de `data/` se carga en tu clúster con la propia aplicación: la parte `_01` en bulk y
   las demás en append (paso 6). Los vectores se generan al cargar, con TEI.
 
 ## ⚙️ Configuración
 
-Docker Compose lee `.env` (copiado desde `.env.example`), y el servicio `es-apikey` escribe en
-`.cluster/elasticsearch.env` la URL (`https://localhost:<ES_PORT>`), la API key (`elastiflix-reloaded-app`) y la ruta de
-la CA (`.cluster/certs/ca/ca.crt`) del clúster propio. La aplicación importa sus fuentes de menor a mayor prioridad:
+Docker Compose lee `.env` (copiado desde `.env.example`). El servicio `es-apikey` genera `.cluster/elasticsearch.env`
+con la URL (`https://localhost:<ES_PORT>`), la API key (`elastiflix-reloaded-app`) y la ruta de la CA
+(`.cluster/certs/ca/ca.crt`) del clúster propio. Crea la API key **una sola vez**: en cada arranque siguiente comprueba
+que la key guardada siga autenticando y, si es así, la conserva y solo reescribe la URL si cambiaste `ES_PORT`. Si la
+key ya no autentica (por ejemplo, tras un reinicio desde cero), crea otra. La aplicación importa sus fuentes de menor a
+mayor prioridad:
 
 `.cluster/elasticsearch.env` < `.env` < `.env.local` < variables de entorno del proceso
 
 Dentro del contenedor `app`, `compose.yml` monta `./.cluster` en solo lectura (para tomar `ELASTICSEARCH_API_KEY`) y
-fija por entorno de proceso `ELASTICSEARCH_URL=https://es01:9200`, `ELASTICSEARCH_CA_CERT=/app/.cluster/certs/ca/ca.crt`
-y `ELASTIFLIX_TEI_URL=http://tei:80`. Fuera de Docker (pruebas `-Pit` o ejecución desde el IDE), la aplicación usa
-directamente `.cluster/elasticsearch.env` salvo que descomentes `ELASTICSEARCH_URL` y `ELASTICSEARCH_API_KEY` en `.env`
-o `.env.local` para apuntar a otro clúster (nunca las dejes descomentadas y vacías: un valor vacío en `.env` tapa el de
-`.cluster/elasticsearch.env`).
+fija por entorno de proceso `ELASTICSEARCH_URL=https://es01:9200`,
+`ELASTICSEARCH_CA_CERT=/app/.cluster/certs/ca/ca.crt` y `ELASTIFLIX_TEI_URL=http://tei:80`. El contenedor **no lee
+`.env`**: las demás variables `ELASTIFLIX_*` toman ahí los valores por defecto de `application.yml`. Fuera de Docker
+(pruebas `-Pit` o ejecución desde el IDE), la aplicación usa directamente `.cluster/elasticsearch.env` salvo que
+descomentes `ELASTICSEARCH_URL` y `ELASTICSEARCH_API_KEY` en `.env` o `.env.local` para apuntar a otro clúster (paso
+9). Nunca las dejes descomentadas y vacías: un valor vacío en `.env` tapa el de `.cluster/elasticsearch.env`.
 
 **Variables de la aplicación**
 
@@ -582,7 +719,7 @@ o `.env.local` para apuntar a otro clúster (nunca las dejes descomentadas y vac
 |---|---|---|
 | `ELASTICSEARCH_URL` | de `.cluster/elasticsearch.env` (obligatoria) | URL de Elasticsearch (`https://es01:9200` en el contenedor `app`; `https://localhost:9201` desde el host). Sin valor falla con `EFX-CFG-001` |
 | `ELASTICSEARCH_API_KEY` | de `.cluster/elasticsearch.env` (obligatoria) | API key de Elasticsearch. Sin valor falla con `EFX-CFG-002` |
-| `ELASTICSEARCH_CA_CERT` | `.cluster/certs/ca/ca.crt` | Ruta al PEM de la CA. Vacía (si se sobreescribe), usa las CA del sistema. Inválida: `EFX-CFG-007` |
+| `ELASTICSEARCH_CA_CERT` | de `.cluster/elasticsearch.env` (`.cluster/certs/ca/ca.crt`); vacía en `application.yml` | Ruta al PEM de la CA (`/app/.cluster/certs/ca/ca.crt` en el contenedor `app`). Vacía (descomentada sin valor en `.env` o `.env.local`), usa las CA de confianza de la JVM. Inválida: `EFX-CFG-007` |
 | `ELASTIFLIX_INDEX_ALIAS` | `elastiflix-reloaded` | Alias del catálogo. Los índices se llaman `<alias>-<AAAAMMDD-HHMMSS>` |
 | `ELASTIFLIX_TEI_URL` | `http://127.0.0.1:8085` (`http://tei:80` en `app`) | URL base de TEI. Una URL inválida detiene el arranque (`EFX-CFG-006`) |
 | `ELASTIFLIX_TEI_QUERY_INSTRUCTION` | `Given a web search query, retrieve relevant passages that answer the query` | Tarea de la instrucción de cada consulta: se envía `Instruct: <tarea>\nQuery:<consulta>`. Las sinopsis van sin prefijo |
@@ -598,23 +735,24 @@ o `.env.local` para apuntar a otro clúster (nunca las dejes descomentadas y vac
 | Variable | Por defecto en `.env.example` | Qué controla |
 |---|---|---|
 | `COMPOSE_PROFILES` | `gpu` | Perfil de TEI: `gpu` levanta `tei` (NVIDIA); `cpu` levanta `tei-cpu` (`--max-batch-tokens 2048`). No actives los dos a la vez |
-| `ELASTIC_PASSWORD` | marcador *(cambiar)* | Contraseña del superusuario `elastic`; se graba en `elasticsearch/data/` en el primer arranque (sin `"`, `:` ni `\`) |
-| `KIBANA_PASSWORD` | marcador *(cambiar)* | Contraseña de `kibana_system` que `es-apikey` asigna en cada arranque (sin `"`, `:` ni `\`) |
-| `KIBANA_SECURITY_ENCRYPTION_KEY` | marcador *(cambiar)* | Clave de cifrado de sesiones de Kibana (mínimo 32 caracteres) |
-| `KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY` | marcador *(cambiar)* | Clave de cifrado de objetos guardados de Kibana (mínimo 32 caracteres) |
-| `KIBANA_REPORTING_ENCRYPTION_KEY` | marcador *(cambiar)* | Clave de cifrado de informes de Kibana (mínimo 32 caracteres) |
+| `ELASTIC_PASSWORD` | `cambia-esta-contrasena` *(cambiar)* | Contraseña del superusuario `elastic`; se graba en `elasticsearch/data/` en el primer arranque (6 caracteres o más, sin `"`, `:`, `\` ni `$`) |
+| `KIBANA_PASSWORD` | `cambia-esta-contrasena` *(cambiar)* | Contraseña de `kibana_system` que `es-apikey` asigna en cada arranque (6 caracteres o más, sin `"`, `:`, `\` ni `$`) |
+| `KIBANA_SECURITY_ENCRYPTION_KEY` | `cambia-esta-clave-de-cifrado-de-kibana-01` *(cambiar)* | Clave de cifrado de sesiones de Kibana (mínimo 32 caracteres) |
+| `KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY` | `cambia-esta-clave-de-cifrado-de-kibana-02` *(cambiar)* | Clave de cifrado de objetos guardados de Kibana (mínimo 32 caracteres) |
+| `KIBANA_REPORTING_ENCRYPTION_KEY` | `cambia-esta-clave-de-cifrado-de-kibana-03` *(cambiar)* | Clave de cifrado de informes de Kibana (mínimo 32 caracteres) |
 | `STACK_VERSION` | `9.5.7` | Versión de las imágenes de Elasticsearch y Kibana |
 | `CLUSTER_NAME` | `elastiflix-reloaded` | Nombre del clúster de Elasticsearch |
 | `LICENSE` | `basic` | Tipo de licencia autogenerada (`xpack.license.self_generated.type`) |
-| `ES_PORT` | `9201` | Puerto de `127.0.0.1` publicado por `es01` y escrito en `.cluster/elasticsearch.env` |
+| `ES_PORT` | `9201` | Puerto de `127.0.0.1` publicado por `es01`; `es-apikey` lo escribe en la URL de `.cluster/elasticsearch.env` |
 | `KIBANA_PORT` | `5602` | Puerto de `127.0.0.1` publicado por Kibana |
-| `TEI_PORT` | `8085` | Puerto de `127.0.0.1` publicado por `tei` o `tei-cpu` |
+| `TEI_PORT` | `8085` | Puerto de `127.0.0.1` publicado por `tei` o `tei-cpu`. Si lo cambias, actualiza también `ELASTIFLIX_TEI_URL` en `.env` para correr la app desde el host |
 | `APP_PORT` | `8080` | Puerto de `127.0.0.1` publicado por el contenedor `app` |
 | `ES_MEM_LIMIT` | `3221225472` | Límite de memoria de cada nodo `es01`–`es03` (3 GiB en bytes) |
 | `KB_MEM_LIMIT` | `2147483648` | Límite de memoria de Kibana (2 GiB en bytes) |
 
-`GET /actuator/health` muestra el estado del catálogo (alias, índice vigente y conteo) y el de TEI (indicador `tei`);
-`GET /actuator/health/liveness` es la sonda que usa Docker Compose para el contenedor `app`.
+`GET /actuator/health` muestra el estado del catálogo (componente `elastiflixCatalog`: alias, índice vigente y conteo)
+y el de TEI (componente `teiEmbedding`); `GET /actuator/health/liveness` es la sonda que usa Docker Compose para el
+contenedor `app`.
 
 ## 🧪 Pruebas
 
@@ -639,20 +777,20 @@ o `.env.local` para apuntar a otro clúster (nunca las dejes descomentadas y vac
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
-| En el primer arranque los nodos no forman clúster (`master_not_discovered_exception`) y `es01` no pasa a `healthy` | Se lanzó `docker compose up` sin `compose.bootstrap.yml` con `elasticsearch/data/` vacía | Haz `docker compose down`, borra `es01`–`es03` y `kibana` dentro de `elasticsearch/data/` (conserva `.gitkeep`) si quedaron a medias y ejecuta una vez `docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait` |
+| En el primer arranque los nodos no forman clúster (`master_not_discovered_exception` en `docker compose logs es01`) y `es-apikey` termina con «No se pudo asignar la contraseña de kibana_system (último HTTP 503)» | Se lanzó `docker compose up` sin `compose.bootstrap.yml` con `elasticsearch/data/` vacía | Haz `docker compose down`, borra `es01`–`es03` y `kibana` dentro de `elasticsearch/data/` (conserva `.gitkeep`) si quedaron a medias y ejecuta una vez `docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait` |
 | `es-apikey` falla con `elastic no autentica: ELASTIC_PASSWORD no es la del primer arranque` | `ELASTIC_PASSWORD` cambió en `.env` después de inicializar `elasticsearch/data/` | Vuelve a poner en `.env` la contraseña original del primer arranque (o cámbiala primero dentro de Elasticsearch antes de actualizar `.env`) |
 | En Linux nativo un nodo o Kibana falla al escribir en `/usr/share/elasticsearch/data` o `/usr/share/kibana/data` (`AccessDeniedException` / `EACCES`) | Se arrancó un contenedor sin ejecutar antes `setup`, o se copiaron archivos a `elasticsearch/data/` como `root` sin preservar el dueño `1000:0` | Lanza `docker compose up -d --wait` para que `setup` ajuste las carpetas a `1000:0`; si copiaste archivos internos como `root`, corrige el dueño con `sudo chown -R 1000:0 elasticsearch/data/{es01,es02,es03,kibana}` |
 | No deja borrar o mover subcarpetas de `elasticsearch/data/` (`Device or resource busy` o archivos bloqueados en Windows) | El stack sigue en marcha y Elasticsearch o Kibana mantienen bloqueos abiertos (`node.lock`, segmentos) | Detén primero los contenedores con `docker compose down` y repite el borrado o respaldo (conservando `elasticsearch/data/.gitkeep`) |
 | Carga o indexación más lenta en Windows que sobre volúmenes de Docker | El montaje `bind` de carpetas de Windows hacia WSL2 y el análisis en tiempo real del antivirus penalizan la escritura intensiva (~193 s frente a ~141 s al cargar las 7 partes) | Es el costo esperado del montaje en carpeta; opcionalmente puedes excluir la carpeta `elasticsearch\data` del repositorio del análisis en tiempo real del antivirus |
 | `curl` en Git Bash falla con error 60 de Schannel (`CRYPT_E_NO_REVOCATION_CHECK`) | Schannel intenta consultar la revocación de la CA privada `.cluster/certs/ca/ca.crt` | Añade `--ssl-no-revoke` al comando `curl` (paso 3); la firma de la CA se sigue comprobando |
 | Cargar el catálogo completo en CPU falla con `EFX-EMB-005` | En `tei-cpu` un lote de 32 sinopsis tarda ~146 s y supera `ELASTIFLIX_TEI_RESPONSE_TIMEOUT` (`30s`) | Usa `tei-cpu` para buscar y para `movies-sample.json`; para cargar las 6 899 películas usa GPU (`COMPOSE_PROFILES=gpu`) |
-| Un nodo o servicio termina con `Exited (137)` / `oom_kill` o no arranca por memoria virtual | Docker no dispone de ~14 GiB libres o `vm.max_map_count < 262144` | Asigna al menos 16 GiB de RAM a Docker Desktop / WSL2, comprueba `vm.max_map_count ≥ 262144`, detén otros clústeres pesados y vuelve a correr `docker compose up -d --wait` |
-| Fallo al publicar `9201`, `5602`, `8085` u `8080` (`port is already allocated` / `Port 8080 was already in use`) | Otro proceso —o el contenedor `app` al lanzar desde el IDE— ocupa ese puerto | Cambia `ES_PORT`, `KIBANA_PORT`, `TEI_PORT` o `APP_PORT` en `.env` y repite `docker compose up -d --wait` (`es-apikey` actualiza `.cluster/elasticsearch.env`); desde el IDE, haz `docker compose stop app` o usa `SERVER_PORT=8090` |
+| Un nodo o servicio termina con `Exited (137)` / `oom_kill` o no arranca por memoria virtual | Docker no dispone de ~14 GiB libres (~16 GiB con el perfil `cpu`) o `vm.max_map_count < 262144` | Asigna al menos 16 GiB de RAM a Docker Desktop / WSL2 (más con el perfil `cpu`), comprueba `vm.max_map_count ≥ 262144`, detén otros clústeres pesados y vuelve a correr `docker compose up -d --wait` |
+| Fallo al publicar `9201`, `5602`, `8085` u `8080` (`port is already allocated` / `Port 8080 was already in use`) | Otro proceso —o el contenedor `app` al lanzar desde el IDE— ocupa ese puerto | Cambia `ES_PORT`, `KIBANA_PORT`, `TEI_PORT` o `APP_PORT` en `.env` y repite `docker compose up -d --wait`. `es-apikey` conserva la API key y reescribe la URL de `.cluster/elasticsearch.env` con el nuevo `ES_PORT`; si cambias `TEI_PORT`, actualiza también `ELASTIFLIX_TEI_URL` en `.env` para correr la app desde el host. Desde el IDE, haz `docker compose stop app` o usa `SERVER_PORT=8090` |
 | Compose avisa `volume "elastiflix-local_tei-models" already exists but was created for project …` | El volumen del modelo tiene nombre fijo para compartir el caché de Hugging Face | No hay que hacer nada: es esperado y evita descargar `Qwen3-Embedding-0.6B` de nuevo |
 | Tras reiniciar Docker o el equipo el stack aparece apagado | Ningún servicio usa `restart` automático a propósito | Vuelve a levantar con `docker compose up -d --wait` |
 | No arranca con `EFX-CFG-001` o `EFX-CFG-002` | `ELASTICSEARCH_URL` o `ELASTICSEARCH_API_KEY` quedó descomentada y vacía en `.env`, o aún no existe `.cluster/elasticsearch.env` | Deja comentadas esas líneas en `.env` y levanta el stack (paso 3), o complétalas si apuntas a otro clúster (paso 9) |
-| No arranca con `EFX-CFG-007` | `ELASTICSEARCH_CA_CERT` apunta a un archivo que no existe o que no es un PEM válido | Déjala comentada para usar `.cluster/certs/ca/ca.crt`, o indica una ruta PEM válida (vacía si la CA es del sistema) |
-| Encabezado «Sin conexión · EFX-ES-001» | El clúster está abajo, o URL, API key o CA en `.env` / `.env.local` no coinciden | Revisa `docker compose ps`, comprueba si `.env` o `.env.local` pisan `.cluster/elasticsearch.env` y repite el `curl` del paso 3 |
+| No arranca con `EFX-CFG-007` | `ELASTICSEARCH_CA_CERT` apunta a un archivo que no existe o que no es un PEM válido | Déjala comentada para usar `.cluster/certs/ca/ca.crt`, o indica una ruta PEM válida (vacía, con otro clúster, si su CA ya es de confianza de la JVM; paso 9) |
+| Encabezado «Sin conexión · EFX-ES-001» | El clúster está abajo, o la URL, la API key o la CA de `.cluster/elasticsearch.env`, `.env` o `.env.local` no coinciden con él | Revisa `docker compose ps`, comprueba si `.env` o `.env.local` pisan `.cluster/elasticsearch.env` y repite el `curl` del paso 3 |
 | Encabezado «Conectado · el catálogo todavía no existe» | El alias no existe todavía | Haz la primera carga (paso 6) |
 | Append rechazado con `EFX-IMP-010` | Todavía no hay catálogo | Carga primero en modo bulk o guarda un registro individual |
 | La búsqueda vectorial o la carga fallan con `EFX-EMB-005` | TEI no está en marcha o sigue descargando el modelo | Revisa `docker compose ps`, `http://127.0.0.1:8085/health` y el avance con `docker compose logs -f tei` (o `tei-cpu`) |
@@ -668,35 +806,46 @@ Cada error de la aplicación tiene un código `EFX-<ÁREA>-<NNN>` y explica qué
 
 ```mermaid
 flowchart LR
-  user(["👤 Usuario"])
-  subgraph compose["🐳 Docker Compose · compose.yml"]
-    subgraph app["☕ app · :8080"]
+  user(["👤 Navegador"])
+  subgraph compose["🐳 Docker Compose · compose.yml · red interna"]
+    subgraph app["☕ app (contenedor, puerto 8080)"]
       web["🌐 web<br/>Thymeleaf + Spring MVC"] --> search["🔎 search<br/>BM25 · k-NN · RRF · facetas"]
       web --> ingest["📥 ingest<br/>validación · importación"]
       search --> core["⚙️ core<br/>cliente ES · catálogo · embeddings"]
       ingest --> core
+      web --> core
     end
-    es[("🗄️ es01–es03 · ES 9.5.7 · :9201<br/>alias elastiflix-reloaded")]
-    tei["🧠 tei / tei-cpu · :8085<br/>Qwen3-Embedding-0.6B"]
-    kibana["📊 kibana · :5602"]
-    core --> es
-    core -->|"POST /embed"| tei
-    kibana -.-> es
+    es[("🗄️ es01–es03 · ES 9.5.7<br/>alias elastiflix-reloaded")]
+    tei["🧠 tei / tei-cpu<br/>Qwen3-Embedding-0.6B"]
+    kibana["📊 kibana"]
+    core -->|"https://es01:9200"| es
+    core -->|"POST http://tei:80/embed"| tei
+    kibana -.->|"https://es01:9200"| es
   end
-  user --> web
+  user -->|"127.0.0.1:8080"| web
+  user -.->|"127.0.0.1:5602"| kibana
+  host(["💻 Tu máquina<br/>curl · IDE · pruebas -Pit"])
+  host -.->|"127.0.0.1:9201"| es
+  host -.->|"127.0.0.1:8085"| tei
 ```
+
+Las flechas continuas dentro de la red de Compose usan los nombres de servicio (`es01:9200`, `tei:80`); las
+punteadas desde tu máquina usan los puertos publicados en `127.0.0.1` (`9201`, `8085`, `5602` y `8080`, configurables
+con `ES_PORT`, `TEI_PORT`, `KIBANA_PORT` y `APP_PORT`).
 
 Es una sola aplicación Spring Boot en un solo módulo de Maven, empaquetada por el `Dockerfile` (compilación con JDK 25
 y ejecución en JRE 25 sin root) dentro del mismo `compose.yml` que levanta `setup` (carpetas de datos y certificados
-TLS), `es01`–`es03`, `es-apikey` (`.cluster/elasticsearch.env`), `kibana` y `tei`/`tei-cpu`. `core`, `search`, `ingest` y `web` son paquetes
-de `com.bigfito.elastiflix`; `ArchitectureTest` (ArchUnit) comprueba que cada uno use solo lo que le toca, como indican
-las flechas. El diagrama completo, con el orden de arranque del compose y los flujos numerados de búsqueda, detalle y
-carga, está en [`docs/arquitectura.mermaid`](docs/arquitectura.mermaid).
+TLS), `es01`–`es03`, `es-apikey` (`.cluster/elasticsearch.env`), `kibana` y `tei`/`tei-cpu`. `core`, `search`,
+`ingest` y `web` son paquetes de `com.bigfito.elastiflix`; `ArchitectureTest` (ArchUnit) prohíbe las dependencias en
+sentido contrario a las flechas (por ejemplo, que `core` use `search` o que `search` use `ingest`) y los ciclos entre
+paquetes, y además impide que `web` use el cliente de Elasticsearch. El diagrama completo, con el orden de arranque
+del compose y los flujos numerados de búsqueda, detalle y carga, está en
+[`docs/arquitectura.mermaid`](docs/arquitectura.mermaid).
 
 - **Lectura siempre por el alias.** Una carga bulk publica el índice nuevo con una sola llamada atómica a
   `_aliases` (`add` al nuevo y `remove_index` del anterior), así que nunca hay un momento sin catálogo.
-- **Salud:** `/actuator/health` consulta el alias y su conteo más la salud de TEI (`tei`); `/actuator/health/liveness`
-  alimenta el healthcheck del contenedor `app`.
+- **Salud:** `/actuator/health` consulta el alias y su conteo (`elastiflixCatalog`) más la salud de TEI
+  (`teiEmbedding`); `/actuator/health/liveness` alimenta el healthcheck del contenedor `app`.
 - **RRF en la aplicación:** la híbrida pide las dos listas en un `_msearch` y las fusiona en Java; no depende de
   una licencia de pago.
 - **Vectores fuera de las respuestas:** las búsquedas excluyen `plot_256`, `plot_512` y `plot_1024` de `_source`.
@@ -725,12 +874,14 @@ elastiflix-reloaded-local/
 ├── 🧪 src/test/                            java/ (mismos paquetes) · resources/ · browser/ (pruebas y capturas Playwright)
 ├── 🎯 eval/                                consultas, juicios, mínimos y medición por copia del harness
 ├── 🎞️  data/                               catálogo completo de 6 899 películas en 7 partes (.json y .csv)
-├── 🧼 data-quality/                       ronda 4 de calidad del catálogo: fuente de cada sinopsis, cambios, informes
+├── 🧼 data-quality/                       registro histórico de la ronda 4 de calidad (demo anterior)
 ├── 🗄️  elasticsearch/                       mapping del índice, fixtures/ de ejemplo y data/ (datos locales de es01–es03 y kibana, fuera de Git salvo .gitkeep)
 ├── 🧹 config/                              reglas de Checkstyle y PMD
 ├── 📚 docs/                                convenciones de código · arquitectura · operación del catálogo · capturas
 └── 🎨 design/                              mockups y tokens de diseño
 ```
+
+El código fuente, sus comentarios y los logs están en español; los identificadores, en inglés.
 
 ## 🧰 Stack
 
@@ -786,20 +937,42 @@ Páginas completas de la aplicación actual, conectada al catálogo local de 6 8
 | Cargar datos · Registro individual | ![Cargar datos · Registro individual](docs/capturas/cargar-registro.png) | ![Cargar datos · Registro individual (EN)](docs/capturas/cargar-registro-en.png) |
 | Cargar datos · CSV válido, listo para importar | ![Cargar datos · CSV válido](docs/capturas/cargar-csv-valido.png) | ![Cargar datos · CSV válido (EN)](docs/capturas/cargar-csv-valido-en.png) |
 | Cargar datos · CSV que no coincide con el mapping | ![Cargar datos · CSV inválido](docs/capturas/cargar-csv-invalido.png) | ![Cargar datos · CSV inválido (EN)](docs/capturas/cargar-csv-invalido-en.png) |
-| Acerca de `GET /acerca` | ![Acerca de](docs/capturas/acerca.png) | ![Acerca de (EN)](docs/capturas/acerca-en.png) |
+| Acerca de la demo `GET /acerca` | ![Acerca de la demo](docs/capturas/acerca.png) | ![Acerca de la demo (EN)](docs/capturas/acerca-en.png) |
 | Ruta desconocida | ![Ruta desconocida](docs/capturas/no-encontrada.png) | ![Ruta desconocida (EN)](docs/capturas/no-encontrada-en.png) |
+
+## 🧠 Glosario
+
+| Término | Qué significa aquí |
+|---|---|
+| **Embedding (vector)** | Lista de números que representa el significado de un texto. Textos con significado parecido quedan cerca. Aquí lo genera Qwen3-Embedding-0.6B: 1024 números por sinopsis o consulta |
+| **Similitud coseno** | Mide el ángulo entre dos vectores: 1 si apuntan igual, 0 si no tienen relación. La aplicación la muestra como `(1 + coseno) / 2`, entre 0 y 1 |
+| **BM25** | Algoritmo de puntuación léxica por defecto de Elasticsearch: premia los términos de la consulta que aparecen en el campo y son raros en el catálogo, y ajusta por la longitud del campo |
+| **k-NN frente a búsqueda exacta** | k-NN (k vecinos más cercanos) devuelve los `k` vectores más próximos. La búsqueda exacta compara contra todos los documentos; la aproximada, que usa esta demo, recorre un grafo y es mucho más rápida, a cambio de poder saltarse algún vecino |
+| **HNSW** | *Hierarchical Navigable Small World*: el grafo por capas que Elasticsearch construye para la búsqueda aproximada. Cada copia del índice construye el suyo, por eso los resultados pueden variar un poco entre copias |
+| **`num_candidates`** | Cuántos candidatos revisa cada shard en el grafo antes de quedarse con los `k` mejores. Más candidatos: más precisión y más latencia |
+| **Truncado Matryoshka** | Quedarse con los primeros 256 o 512 números del vector de 1024 y renormalizarlo. Funciona porque el modelo se entrenó para concentrar la información al principio del vector |
+| **RRF** | *Reciprocal Rank Fusion*: fusiona listas por posición, no por puntuación. Cada lista suma `1 / (60 + posición)`; una película ausente de una lista no suma nada de esa lista |
+| **Alias frente a índice concreto** | Un índice concreto guarda los documentos; un alias es un nombre que apunta a uno o más índices. La demo siempre lee por el alias `elastiflix-reloaded` y una carga bulk lo cambia de índice en una sola operación |
+| **Mapping y `dynamic: strict`** | El mapping declara cada campo y su tipo. Con `dynamic: strict`, Elasticsearch rechaza un documento con un campo no declarado en lugar de agregarlo |
+| **Shard, primaria y réplica («copia»)** | Un índice se divide en shards; cada shard tiene una copia primaria y puede tener réplicas en otros nodos. Este README llama «copia» a cada una: el catálogo tiene una primaria y una réplica en nodos distintos (en la medición actual, `es01` y `es02`) |
+| **MRR@10** | *Mean Reciprocal Rank*: promedio de `1 / posición` de la primera película correcta dentro del top 10 (0 si no aparece). Mide qué tan arriba sale la primera respuesta buena |
+| **nDCG@10** | *Normalized Discounted Cumulative Gain*: compara el top 10 con el orden ideal según juicios graduados, castigando las películas buenas que quedan abajo. 1 es el orden perfecto |
+| **Perfil de Docker Compose** | Etiqueta que activa servicios opcionales. Aquí `gpu` levanta `tei` y `cpu` levanta `tei-cpu`; se elige con `COMPOSE_PROFILES` |
+| **Bind mount frente a volumen con nombre** | Un bind mount monta una carpeta de tu máquina (`elasticsearch/data/`) dentro del contenedor; un volumen con nombre lo gestiona Docker (`elastiflix-local_tei-models`) |
+| **Healthcheck frente a liveness** | El healthcheck es la orden que Docker ejecuta para marcar un contenedor como `healthy`. En `app` esa orden consulta `/actuator/health/liveness`, que solo dice si el proceso Java está vivo, no si Elasticsearch o TEI responden |
+| **Valor `encoded` de una API key** | Al crear una API key, Elasticsearch devuelve `id`, `api_key` y `encoded` (los dos primeros unidos y en Base64). La cabecera `Authorization: ApiKey <encoded>` y `ELASTICSEARCH_API_KEY` usan ese valor |
 
 ## 📖 Documentación
 
 | Documento | Para qué |
 |---|---|
 | 🏗️ [`docs/arquitectura.mermaid`](docs/arquitectura.mermaid) | Arquitectura y flujos numerados de búsqueda, detalle y carga |
-| 🔁 [`docs/operacion-catalogo.mermaid`](docs/operacion-catalogo.mermaid) | Operación del catálogo: ronda de calidad, staging, medición, publicación por alias y vuelta atrás |
+| 🔁 [`docs/operacion-catalogo.mermaid`](docs/operacion-catalogo.mermaid) | Ciclo que siguió la ronda 4 de calidad: staging, medición, publicación por alias y vuelta atrás |
 | 📐 [`docs/convenciones-java.md`](docs/convenciones-java.md) | Cómo está escrito el código y qué verifica el build |
 | 🗄️ [`elasticsearch/elastiflix-reloaded-mapping.json`](elasticsearch/elastiflix-reloaded-mapping.json) | Mapping del índice: 34 campos, estricto (`dynamic: strict`), analizador `english` en `plot` y `overview` |
 | 🎯 [`eval/README.md`](eval/README.md) | Harness de relevancia: consultas, escala de juicios, métricas y cómo correrlo |
 | 🎞️ [`data/README.md`](data/README.md) | Catálogo completo en 7 partes: cómo cargarlo y su formato |
-| 🧼 [`data-quality/APRENDIZAJES.md`](data-quality/APRENDIZAJES.md) | Ronda 4 de calidad del catálogo (noviembre de 2026): qué se corrigió, con qué fuentes y qué quedó abierto |
+| 🧼 [`data-quality/APRENDIZAJES.md`](data-quality/APRENDIZAJES.md) | Registro histórico de la ronda 4 de calidad del catálogo (noviembre de 2026), hecha sobre la versión anterior de la demo (Elasticsearch Serverless con un modelo de Jina): qué se corrigió, con qué fuentes y qué quedó abierto. Sus cifras M0–M4 no se comparan con la [medición actual](eval/README.md#medición-actual--qwen3-embedding-06b) |
 | 📜 [`data-quality/fuentes/plot-fuentes.tsv`](data-quality/fuentes/plot-fuentes.tsv) | Artículo y revisión de Wikipedia de cada sinopsis |
 | 🎬 [`elasticsearch/fixtures/`](elasticsearch/fixtures/) | Cuatro películas de ejemplo en `.json` y `.csv`, y un vector de consulta |
 | 🎨 [`design/README.md`](design/README.md) | Mockups de las páginas y tokens de diseño |
@@ -829,14 +1002,14 @@ películas, que conservan la licencia de sus fuentes (TMDB, con sus términos de
 
 - **[TMDB](https://www.themoviedb.org/)** (The Movie Database): datos de las películas y pósters.
   *This product uses the TMDB API but is not endorsed or certified by TMDB.* La atribución también aparece en el pie de
-  cada página y en «Acerca de» › «Créditos y aviso de uso», que también trae el aviso de fines académicos.
+  cada página y en «Acerca de la demo» › «Créditos y aviso de uso», que también trae el aviso de fines académicos.
 - **[Wikipedia en inglés](https://en.wikipedia.org/)**: sinopsis de las películas cuya etiqueta `enrichment.plot` es
   `wikipedia_plot_AAAA-MM-DD`. Son extractos de la sección de trama, de 3 000 caracteres como máximo y con los
   espacios normalizados; el artículo y la revisión de cada una están en
   [`data-quality/fuentes/plot-fuentes.tsv`](data-quality/fuentes/plot-fuentes.tsv) (cada revisión se abre en
   `https://en.wikipedia.org/w/index.php?oldid=<revid>`). Las demás sinopsis son el overview de TMDB
-  (`tmdb_overview`) o de origen sin verificar (`unverified`); ver [Procedencia del catálogo](#-procedencia-del-catálogo). El contenido de
-  Wikipedia se publica bajo la licencia
+  (`tmdb_overview`) o de origen sin verificar (`unverified`); ver
+  [Procedencia del catálogo](#-procedencia-del-catálogo). El contenido de Wikipedia se publica bajo la licencia
   [Creative Commons Atribución-CompartirIgual 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
 
 Los nombres, marcas, pósters y textos pertenecen a sus respectivos titulares. Este proyecto no está afiliado ni
