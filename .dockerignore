@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .cluster/
+elasticsearch/data/
 *.p12
 *.jks
 

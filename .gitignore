@@ -5,8 +5,10 @@
 *.p12
 *.jks
 
-# Clúster local generado por compose (CA, certificados de nodo y API key)
+# Clúster local generado por compose (CA, certificados de nodo, API key y datos de nodos/Kibana)
 .cluster/
+elasticsearch/data/*
+!elasticsearch/data/.gitkeep
 
 # Maven
 target/

@@ -54,7 +54,7 @@ class DockerfileTest {
     }
 
     @Test
-    @DisplayName(".dockerignore excluye secretos, .cluster, trabajo local, datos y pruebas sin excluir .env.example")
+    @DisplayName(".dockerignore excluye secretos, .cluster, elasticsearch/data, datos y pruebas")
     void shouldExcludeSecretsClusterAndNonRuntimeDirectoriesInDockerignore() throws IOException {
         // given
         List<String> lines = Files.readAllLines(DOCKERIGNORE, StandardCharsets.UTF_8).stream()
@@ -68,6 +68,7 @@ class DockerfileTest {
                 ".env.*",
                 "!.env.example",
                 ".cluster/",
+                "elasticsearch/data/",
                 "target/",
                 ".git/",
                 ".idea/",
