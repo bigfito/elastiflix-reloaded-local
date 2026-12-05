@@ -6,12 +6,14 @@ public enum ErrorCode {
     /** Falta {@code ELASTICSEARCH_URL} al arrancar. */
     MISSING_ELASTICSEARCH_URL("EFX-CFG-001", "Falta la URL de Elasticsearch",
             "ELASTICSEARCH_URL no está definida o está vacía",
-            "Revisa ELASTICSEARCH_URL en .env y vuelve a arrancar"),
+            "Revisa ELASTICSEARCH_URL en .cluster/elasticsearch.env (lo genera es-apikey), .env o .env.local y vuelve "
+                    + "a arrancar"),
     /** Falta {@code ELASTICSEARCH_API_KEY} al arrancar. */
     MISSING_API_KEY("EFX-CFG-002", "Falta la API key de Elasticsearch",
             "ELASTICSEARCH_API_KEY no está definida o está vacía",
-            "Revisa ELASTICSEARCH_API_KEY en .env y vuelve a arrancar"),
-    /** El jar de core no incluye el mapping del catálogo. */
+            "Revisa ELASTICSEARCH_API_KEY en .cluster/elasticsearch.env (lo genera es-apikey), .env o .env.local y "
+                    + "vuelve a arrancar"),
+    /** El jar no incluye el mapping del catálogo. */
     MAPPING_NOT_PACKAGED("EFX-CFG-003", "No está el mapping del catálogo",
             "No se empaquetó elasticsearch/elastiflix-reloaded-mapping.json",
             "Reconstruye la aplicación con el recurso del mapping"),
@@ -31,24 +33,25 @@ public enum ErrorCode {
     /** No se pudo hablar con Elasticsearch. */
     ELASTICSEARCH_UNAVAILABLE("EFX-ES-001", "No se pudo conectar con Elasticsearch",
             "La URL o la API key no son válidas, o Elasticsearch no responde",
-            "Revisa ELASTICSEARCH_URL, ELASTICSEARCH_API_KEY y ELASTICSEARCH_CA_CERT en .env y vuelve a intentarlo"),
+            "Comprueba que el clúster de compose.yml esté en marcha y revisa ELASTICSEARCH_URL, "
+                    + "ELASTICSEARCH_API_KEY y ELASTICSEARCH_CA_CERT (.cluster/elasticsearch.env, .env o .env.local); "
+                    + "luego vuelve a intentarlo"),
     /** El alias configurado no existe ni como alias ni como índice. */
     CATALOG_NOT_FOUND("EFX-ES-002", "El catálogo no existe",
             "No hay alias ni índice concreto con ese nombre",
-            "Revisa el alias configurado y que el proyecto tenga el catálogo"),
+            "Revisa el alias configurado (ELASTIFLIX_INDEX_ALIAS) y que el clúster tenga el catálogo"),
     /** El reindex no copió todos los documentos. */
     REINDEX_COUNT_MISMATCH("EFX-ES-003",
             "El índice nuevo no tiene los mismos documentos que el original",
             "El reindex no copió todos los documentos",
             "No se publicó el alias y el catálogo original sigue igual. El índice nuevo se borra si el original "
-                    + "sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la importación o la "
-                    + "migración"),
+                    + "sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la migración"),
     /** La tarea de {@code _reindex} terminó con error o no llegó a completarse. */
     REINDEX_FAILED("EFX-ES-006", "No se pudo copiar el catálogo al índice nuevo",
             "La tarea de reindex terminó con error o no se completó",
             "No se publicó el alias y el catálogo original sigue igual. Se pide cancelar la tarea y el índice nuevo "
                     + "se borra si el original sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la "
-                    + "importación o la migración"),
+                    + "migración"),
     /** La llamada única a {@code _aliases} no movió el alias: sigue en el índice anterior. */
     ALIAS_PUBLISH_FAILED("EFX-ES-004", "No se pudo publicar el alias",
             "Elasticsearch rechazó la publicación y el alias sigue en el índice anterior",
@@ -56,7 +59,7 @@ public enum ErrorCode {
                     + "Revisa el catálogo y vuelve a intentarlo"),
     /** Elasticsearch respondió 4xx. No es un fallo de red. */
     ELASTICSEARCH_REJECTED("EFX-ES-007", "Elasticsearch rechazó la operación",
-            "El proyecto respondió un error 4xx",
+            "Elasticsearch respondió un error 4xx",
             "Revisa el tipo de error en el log y corrige la petición"),
     /** El alias apunta a más de un índice. */
     ALIAS_AMBIGUOUS("EFX-ES-005", "El alias apunta a más de un índice",
@@ -205,7 +208,7 @@ public enum ErrorCode {
     /** El valor no encaja con el tipo del campo. */
     TYPE_MISMATCH("EFX-ING-012",
             "El valor no tiene el tipo del mapping",
-            "La fecha, el booleano, el número, la lista o el objeto no encajan",
+            "La fecha, el booleano, el número, el texto, la lista o el objeto no encajan con el campo",
             "Corrige el valor para que coincida con el tipo del campo"),
     /** El archivo trae vectores y se ignoran. */
     VECTORS_IGNORED("EFX-ING-020",
@@ -316,7 +319,8 @@ public enum ErrorCode {
     JOB_FAILED("EFX-IMP-007",
             "El trabajo de carga se interrumpió",
             "Ocurrió un error no previsto durante la validación o la importación",
-            "Vuelve a subir el archivo. El catálogo anterior no se publicó por este error"),
+            "Vuelve a subir el archivo. En bulk, el catálogo anterior sigue igual; en append, lo que ya se "
+                    + "escribió se queda en el catálogo"),
 
     /** Modo append: Elasticsearch rechazó al menos un ítem de un lote. */
     APPEND_BATCH_REJECTED("EFX-IMP-008",

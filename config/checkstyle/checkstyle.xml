@@ -67,7 +67,7 @@
       <property name="max" value="5"/>
       <property name="ignoreOverriddenMethods" value="true"/>
     </module>
-    <!-- Permite que el documento de película refleje los 33 campos del mapping -->
+    <!-- Permite que el documento de película refleje los 34 campos del mapping -->
     <module name="RecordComponentNumber">
       <property name="max" value="35"/>
     </module>

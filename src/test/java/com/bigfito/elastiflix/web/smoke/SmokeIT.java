@@ -103,8 +103,8 @@ class SmokeIT {
 
         // then
         assertThat(seen.alias()).isEqualTo(alias);
-        // La app crea el índice con el sufijo -AAAAMMDD-HHMMSS. El prefijo puede ser otro alias: la ronda 4 de
-        // calidad publicó moviendo el alias a un índice de staging (data-quality/APRENDIZAJES.md, §6).
+        // La app crea el índice con el sufijo -AAAAMMDD-HHMMSS. El prefijo puede no ser el alias si el índice se
+        // publicó con otro nombre.
         assertThat(seen.index()).isNotEqualTo(alias).matches(INDEX_NAME);
         assertThat(seen.documents()).isEqualTo(CATALOG_COUNT);
     }

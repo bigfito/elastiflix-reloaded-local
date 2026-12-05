@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Genera vectores de 1024 dimensiones para una consulta o para una lista de sinopsis.
  *
- * <p>Quien llama entrega siempre el texto crudo, sin prefijos ni instrucciones de formato; cada proveedor
- * aplica internamente la representación y el tamaño de lote que su modelo requiere.</p>
+ * <p>Quien llama entrega siempre el texto crudo, sin prefijos ni instrucciones de formato; la implementación
+ * aplica la representación y el tamaño de lote que el modelo requiere.</p>
  */
 public interface EmbeddingService {
 

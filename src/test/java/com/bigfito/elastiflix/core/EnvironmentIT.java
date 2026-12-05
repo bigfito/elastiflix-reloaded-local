@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Comprueba el post-procesador de credenciales sobre el entorno real de las pruebas de integración.
  *
- * <p>Si el contexto arrancó, el post-procesador ya aceptó la URL y la API key de {@code .env}. Esta prueba
+ * <p>Si el contexto arrancó, el post-procesador ya aceptó la URL y la API key de {@code .cluster/elasticsearch.env} (o de {@code .env}/{@code .env.local}). Esta prueba
  * va más allá: sobre una copia de ese mismo entorno, sin la URL, el post-procesador tiene que detenerse con
  * {@code EFX-CFG-001}. No imprime los valores.</p>
  */
@@ -39,7 +39,7 @@ class EnvironmentIT {
     /**
      * Spring no inyecta el constructor de una prueba si no lleva {@code @Autowired}.
      *
-     * @param environment entorno ya cargado con {@code .env}
+     * @param environment entorno ya cargado con {@code .cluster/elasticsearch.env}, {@code .env} y {@code .env.local}
      */
     @Autowired
     EnvironmentIT(ConfigurableEnvironment environment) {
@@ -47,7 +47,7 @@ class EnvironmentIT {
     }
 
     @Test
-    @DisplayName("el entorno de .env pasa el post-procesador, y sin la URL se detiene con EFX-CFG-001")
+    @DisplayName("el entorno de las pruebas pasa el post-procesador, y sin la URL se detiene con EFX-CFG-001")
     void shouldStopWithoutTheUrlWhenTheRealEnvironmentLosesIt() {
         // given
         ConfigurableEnvironment withoutUrl = copyOf(environment);

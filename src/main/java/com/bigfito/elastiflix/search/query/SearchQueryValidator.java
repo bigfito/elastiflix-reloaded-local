@@ -6,8 +6,8 @@ import com.bigfito.elastiflix.core.error.SearchValidationException;
 /**
  * Rechaza una consulta que no cumple las reglas de la demo.
  *
- * <p>Se detiene en la primera falla. El orden es el del mockup: texto, {@code k},
- * {@code num_candidates} y, al final, la página.</p>
+ * <p>Se detiene en la primera falla. El orden es: texto, ajustes del modo ({@code k},
+ * {@code num_candidates}, tipo y campo), tamaño de página, fechas y, al final, la página.</p>
  */
 public class SearchQueryValidator {
 

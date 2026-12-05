@@ -16,7 +16,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import org.springframework.stereotype.Component;
 
 /**
- * Arma la consulta de palabras: {@code match} de un título o {@code multi_match} de los dos.
+ * Arma la consulta de palabras: {@code match} de un campo ({@code title}, {@code original_title} o
+ * {@code plot}) o {@code multi_match} de los dos títulos.
  */
 @Component
 public class LexicalQueryBuilder {

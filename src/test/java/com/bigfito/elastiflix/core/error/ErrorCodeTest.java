@@ -39,13 +39,12 @@ class ErrorCodeTest {
                 ErrorCode.REINDEX_COUNT_MISMATCH, "EFX-ES-003 · El índice nuevo no tiene los mismos documentos que "
                         + "el original. Causa probable: El reindex no copió todos los documentos. Acción sugerida: No "
                         + "se publicó el alias y el catálogo original sigue igual. El índice nuevo se borra si el "
-                        + "original sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la importación o "
-                        + "la migración.",
+                        + "original sigue en su lugar; si quedó, bórralo a mano. Vuelve a ejecutar la migración.",
                 ErrorCode.REINDEX_FAILED, "EFX-ES-006 · No se pudo copiar el catálogo al índice nuevo. Causa "
                         + "probable: La tarea de reindex terminó con error o no se completó. Acción sugerida: No se "
                         + "publicó el alias y el catálogo original sigue igual. Se pide cancelar la tarea y el índice "
                         + "nuevo se borra si el original sigue en su lugar; si quedó, bórralo a mano. Vuelve a "
-                        + "ejecutar la importación o la migración.",
+                        + "ejecutar la migración.",
                 ErrorCode.ALIAS_PUBLISH_FAILED, "EFX-ES-004 · No se pudo publicar el alias. Causa probable: "
                         + "Elasticsearch rechazó la publicación y el alias sigue en el índice anterior. Acción "
                         + "sugerida: El catálogo anterior sigue igual. El índice nuevo se borra; si quedó, bórralo a "

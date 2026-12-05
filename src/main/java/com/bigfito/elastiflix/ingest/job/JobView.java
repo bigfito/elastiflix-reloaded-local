@@ -10,7 +10,7 @@ import com.bigfito.elastiflix.ingest.mapping.WarningCount;
  * Copia del trabajo que puede leer la página. No cambia si el trabajo sigue.
  *
  * @param id             identificador del trabajo
- * @param status         uno de los ocho estados, en español
+ * @param status         uno de los nueve estados, en español
  * @param kind           {@code json} o {@code csv}, según la extensión del archivo
  * @param mode           {@code append} o {@code bulk}, fijo desde la subida
  * @param fileSize       bytes del archivo subido
@@ -18,7 +18,8 @@ import com.bigfito.elastiflix.ingest.mapping.WarningCount;
  * @param batch          número del lote en curso, desde 1, ya vectorizado y quizá todavía sin escribir; 0 antes
  *                       del primero (ver {@link ImportProgress})
  * @param vectorized     registros que ya tienen vector, contando el lote en curso
- * @param written        registros que Elasticsearch ya aceptó en el índice temporal
+ * @param written        registros que Elasticsearch ya aceptó: en el índice temporal (bulk) o
+ *                       en el vigente (append)
  * @param fileCount      registros (JSON) o filas (CSV) leídos, también si el archivo es inválido
  * @param validCount     {@code fileCount} menos los registros con al menos un error
  * @param invalidRecords registros distintos con al menos un error

@@ -140,9 +140,8 @@
               </select>
             </label>
             <label class="fld"><span class="lbl" th:text="#{ingest.file.csv.encoding}">Codificación</span>
-              <select class="inp" name="codificacion">
-                <option th:text="#{ingest.file.csv.enc.utf8bom}">UTF-8 con BOM</option>
-                <option th:text="#{ingest.file.csv.enc.utf8}">UTF-8</option>
+              <select class="inp" name="codificacion" disabled>
+                <option th:text="#{ingest.file.csv.enc.utf8}">UTF-8, con o sin BOM</option>
               </select>
             </label>
             <label class="chk chk-end"><input type="checkbox" name="encabezado" value="true" checked><th:block th:text="#{ingest.file.csv.header}">La primera fila contiene los nombres de columna</th:block></label>

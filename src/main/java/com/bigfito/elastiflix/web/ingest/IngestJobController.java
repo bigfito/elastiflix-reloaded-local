@@ -118,7 +118,7 @@ public class IngestJobController {
     }
 
     /**
-     * Pide cancelar y borrar el índice temporal.
+     * Pide cancelar; en bulk, el índice temporal se borra.
      *
      * @param jobId  identificador
      * @param locale idioma de la petición

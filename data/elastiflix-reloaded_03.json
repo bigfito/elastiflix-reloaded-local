@@ -5,7 +5,7 @@
  "csv_file": "elastiflix-reloaded_03.csv",
  "load_notes": {
   "document_id": "_id matches the id field and is the Elasticsearch document id.",
-  "vectors": "plot_256, plot_512 and plot_1024 are not included: the import always generates them from plot with the Elasticsearch inference service.",
+  "vectors": "plot_256, plot_512 and plot_1024 are not included: the import always generates them from plot with Qwen3-Embedding-0.6B served by Text Embeddings Inference (TEI).",
   "nested": "belongs_to_collection and keywords are nested objects.",
   "csv": "Arrays and nested objects are JSON-encoded inside each cell. The file is UTF-8 with BOM.",
   "part": "Part 3 of 7, sorted by id. Each part is a complete catalog on its own: load it in bulk to replace the catalog or in append to add to it."

@@ -59,7 +59,7 @@ public record ElastiflixProperties(
     }
 
     /**
-     * Dirección del proyecto, su API key y la ruta opcional de la CA.
+     * Dirección del clúster, su API key y la ruta opcional de la CA.
      *
      * @param url           valor de {@code ELASTICSEARCH_URL}
      * @param apiKey        valor de {@code ELASTICSEARCH_API_KEY}
@@ -144,7 +144,7 @@ public record ElastiflixProperties(
         }
 
         /**
-         * Lotes de 100, como el plan.
+         * Lotes de 100.
          *
          * @return lote por defecto
          */
@@ -259,7 +259,7 @@ public record ElastiflixProperties(
         /** URL local predeterminada del contenedor TEI. */
         public static final String DEFAULT_URL = "http://127.0.0.1:8085";
 
-        /** Instrucción de consulta medida con Qwen3-Embedding-0.6B en el estudio local. */
+        /** Instrucción de consulta recomendada para Qwen3-Embedding-0.6B. */
         public static final String DEFAULT_QUERY_INSTRUCTION =
                 "Given a web search query, retrieve relevant passages that answer the query";
 
@@ -286,7 +286,7 @@ public record ElastiflixProperties(
         /**
          * Configuración predeterminada de TEI.
          *
-         * @return grupo con URL local, instrucción I1 y tiempos por defecto
+         * @return grupo con URL local, instrucción por defecto y tiempos por defecto
          */
         public static Tei fallback() {
             return new Tei(null, null, null, null);

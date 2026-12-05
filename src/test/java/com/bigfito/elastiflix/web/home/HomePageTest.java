@@ -75,12 +75,14 @@ class HomePageTest {
                 .andExpect(content().string(containsString("vector=plot_1024")))
                 .andExpect(content().string(containsString("Titanic: 3.º lugar")))
                 .andExpect(content().string(containsString("Titanic: 4.º lugar")))
-                .andExpect(content().string(containsString("Life of Pi: fuera del top 100")))
-                .andExpect(content().string(containsString("Inception: 3.º lugar")))
+                .andExpect(content().string(containsString("Titanic: 9.º lugar")))
+                .andExpect(content().string(containsString("Life of Pi: 47.º lugar")))
+                .andExpect(content().string(containsString("Inception: fuera del top 100")))
+                .andExpect(content().string(containsString("Inception: 5.º lugar")))
                 .andExpect(content().string(containsString("modo=hibrida")))
                 .andExpect(content().string(containsString("Titanic: 1.º vectorial, 1.º léxico")))
-                .andExpect(content().string(containsString("href=\"/buscar?q=un%20barco%20de%20lujo%20choca%20con%20un"
-                        + "%20iceberg%20en%20su%20viaje%20inaugural&amp;modo=vectorial&amp;vector=plot_256&amp;k=100"
+                .andExpect(content().string(containsString("href=\"/buscar?q=un%20romance%20a%20bordo%20del%20transatl%C3%A1ntico"
+                        + "%20que%20se%20hunde%20en%20el%20Atl%C3%A1ntico%20Norte%20en%201912&amp;modo=vectorial&amp;vector=plot_256&amp;k=100"
                         + "&amp;candidatos=200\"")))
                 .andExpect(content().string(containsString("href=\"/buscar?q=dark%20knight%20joker%20caos%20en%20la"
                         + "%20ciudad&amp;modo=hibrida&amp;tipo=match&amp;campo=title&amp;operador=or&amp;vector=plot_256"
@@ -99,13 +101,12 @@ class HomePageTest {
                 .andExpect(content().string(containsString("Type the movie you&#39;re looking for before you press Search.")))
                 .andExpect(content().string(containsString("Try these queries")))
                 .andExpect(content().string(containsString("OR: 57 results")))
-                .andExpect(content().string(containsString("Titanic: 5th place")))
                 .andExpect(content().string(containsString("Titanic: 2nd place")))
-                .andExpect(content().string(containsString("Titanic: 3rd place")))
+                .andExpect(content().string(containsString("Titanic: 1st place")))
                 .andExpect(content().string(containsString("Inception: 4th place")))
-                .andExpect(content().string(containsString("Inception: 3rd place")))
                 .andExpect(content().string(containsString("Inception: 1st place")))
-                .andExpect(content().string(containsString("in Spanish · WALL·E: 1st place")))
+                .andExpect(content().string(containsString("Life of Pi: 20th place")))
+                .andExpect(content().string(containsString("in Spanish · WALL·E: 6th place")))
                 .andExpect(content().string(containsString("Titanic: 1st vector, 4th lexical")))
                 .andExpect(content().string(containsString("AND: lexical 0 · vector decides")));
     }

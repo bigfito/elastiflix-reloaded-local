@@ -58,7 +58,6 @@ chown -R 1000:0 config/certs
 find config/certs -type d -exec chmod 755 {} \;
 find config/certs -type f -exec chmod 640 {} \;
 chmod 644 config/certs/ca/ca.crt
-rm -f config/certs/.ready
 
 echo "Preparando carpetas de datos."
 DATA_DIR=/elasticsearch-data

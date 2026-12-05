@@ -17,8 +17,8 @@ import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.Resource;
 
 /**
- * Lee {@code .env} y {@code .env.local} como los lee Bash con {@code set -a; . ./.env}, para que un mismo archivo
- * sirva a la aplicación y a la terminal.
+ * Lee {@code .cluster/elasticsearch.env}, {@code .env} y {@code .env.local} como los lee Bash con
+ * {@code set -a; . ./.env}, para que un mismo archivo sirva a la aplicación y a la terminal.
  *
  * <p>{@code application.yml} los importa con la pista {@code [.dotenv]}. Reglas:</p>
  * <ul>

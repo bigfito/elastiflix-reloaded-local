@@ -2,6 +2,9 @@
   "name": "elastiflix-browser-tests",
   "private": true,
   "description": "Pruebas de navegador del JavaScript de las páginas (no las corre ./mvnw verify)",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test",
     "capturas": "node capturas.js"

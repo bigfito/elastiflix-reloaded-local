@@ -56,10 +56,10 @@ class ErrorContextTest {
     }
 
     @Test
-    @DisplayName("los textos de copia y publicación sirven igual para la importación y para la migración")
+    @DisplayName("los textos de copia piden repetir la migración, la única que copia el catálogo")
     void shouldUseNeutralTextsForCopyAndPublish() {
-        assertThat(ErrorCode.REINDEX_COUNT_MISMATCH.userMessage()).contains("importación o la migración");
-        assertThat(ErrorCode.REINDEX_FAILED.userMessage()).contains("importación o la migración")
+        assertThat(ErrorCode.REINDEX_COUNT_MISMATCH.userMessage()).contains("Vuelve a ejecutar la migración");
+        assertThat(ErrorCode.REINDEX_FAILED.userMessage()).contains("Vuelve a ejecutar la migración")
                 .doesNotContain("El índice temporal se borra");
         assertThat(ErrorCode.ALIAS_PUBLISH_FAILED.userMessage()).doesNotContain("Se borró el índice temporal")
                 .doesNotContain("lo limpia la próxima importación").contains("si quedó, bórralo a mano");

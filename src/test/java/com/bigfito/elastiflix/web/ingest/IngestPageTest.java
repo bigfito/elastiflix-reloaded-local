@@ -261,8 +261,8 @@ class IngestPageTest {
                 new WarningCount("EFX-ING-020", "plot_256", 4322, "se generará desde plot"))));
 
         mvc.perform(get("/cargar/trabajos/" + JOB))
-                .andExpect(jsonPath("$.texts.warnings[0]").value("El archivo trae plot_256, plot_512 y plot_1024: "
-                        + "se ignorarán y se generarán con Text Embeddings Inference."))
+                .andExpect(jsonPath("$.texts.warnings[0]").value("El archivo trae vectores (plot_256, plot_512 o "
+                        + "plot_1024): se ignoran y se generan con Text Embeddings Inference."))
                 .andExpect(jsonPath("$.texts.warnings[1]").value("spoken_languages: se omite (62)."))
                 .andExpect(jsonPath("$.texts.warnings[2]").value("tagline: sin valor."));
     }

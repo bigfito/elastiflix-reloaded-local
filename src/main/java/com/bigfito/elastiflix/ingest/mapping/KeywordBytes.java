@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
  * Largo máximo, en bytes UTF-8, de los valores {@code keyword} que el mapping guarda sin {@code ignore_above}.
  *
  * <p>Sin esta revisión, un valor demasiado largo pasa como válido y Elasticsearch lo rechaza al escribir el
- * lote, después de copiar todo el catálogo ({@code EFX-IMP-001}). Los subcampos {@code .keyword} de
+ * lote ({@code EFX-IMP-001}). Los subcampos {@code .keyword} de
  * {@code keywords} y {@code belongs_to_collection} tienen {@code ignore_above: 256} y no necesitan tope.</p>
  */
 final class KeywordBytes {

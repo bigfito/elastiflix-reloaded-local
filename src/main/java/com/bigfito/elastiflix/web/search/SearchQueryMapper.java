@@ -30,7 +30,8 @@ public class SearchQueryMapper {
     private static final int TOO_MANY_CANDIDATES = 10_001;
 
     /**
-     * Convierte el formulario. Un número ilegible se deja inválido para que falle la validación.
+     * Convierte el formulario. Un {@code k}, {@code num_candidates} o tamaño de página ilegible se deja inválido
+     * para que falle la validación; una página ilegible vuelve a 1.
      *
      * @param form parámetros de la URL
      * @return consulta lista para validar

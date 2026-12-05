@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fija la contraseña de kibana_system y crea la API key de la aplicación en /cluster/elasticsearch.env.
-# Si el archivo ya existe y la key autentica, no crea otra. No imprime contraseñas ni la key.
+# Si el archivo ya existe y la key autentica, no crea otra; solo reescribe la URL si cambió ES_PORT.
+# No imprime contraseñas ni la key.
 # Kibana y la app esperan a que este servicio termine bien (service_completed_successfully).
 set -euo pipefail
 
@@ -64,6 +65,23 @@ do
 done
 rm -f /tmp/kibana-password.json
 
+# Escribe /cluster/elasticsearch.env de forma atómica con la key que recibe.
+write_env_file() {
+  local key="$1"
+  local tmp
+  mkdir -p /cluster
+  tmp=$(mktemp /cluster/.elasticsearch.env.XXXXXX)
+  {
+    echo "ELASTICSEARCH_URL=https://localhost:${ES_PORT}"
+    echo "ELASTICSEARCH_API_KEY=${key}"
+    echo "ELASTICSEARCH_CA_CERT=.cluster/certs/ca/ca.crt"
+  } > "$tmp"
+  chmod 755 /cluster
+  chmod 644 "$tmp"
+  mv "$tmp" "$ENV_FILE"
+  chmod 644 "$ENV_FILE"
+}
+
 key_authenticates() {
   local key="$1"
   local code
@@ -76,7 +94,13 @@ if [ -f "$ENV_FILE" ]; then
   existing=$(sed -n 's/^ELASTICSEARCH_API_KEY=//p' "$ENV_FILE" | head -n 1)
   existing=${existing%$'\r'}
   if [ -n "$existing" ] && key_authenticates "$existing"; then
-    echo "La API key existente autentica. No se crea otra."
+    if ! grep -qx "ELASTICSEARCH_URL=https://localhost:${ES_PORT}" "$ENV_FILE"; then
+      write_env_file "$existing"
+      echo "La API key existente autentica. Actualizo la URL al puerto ${ES_PORT}."
+    else
+      echo "La API key existente autentica. No se crea otra."
+    fi
+    unset existing
     exit 0
   fi
 fi
@@ -129,16 +153,6 @@ if [ -z "$encoded" ]; then
   exit 1
 fi
 
-mkdir -p /cluster
-tmp=$(mktemp /cluster/.elasticsearch.env.XXXXXX)
-cat > "$tmp" <<EOF
-ELASTICSEARCH_URL=https://localhost:${ES_PORT}
-ELASTICSEARCH_API_KEY=${encoded}
-ELASTICSEARCH_CA_CERT=.cluster/certs/ca/ca.crt
-EOF
-chmod 755 /cluster
-chmod 644 "$tmp"
-mv "$tmp" "$ENV_FILE"
-chmod 644 "$ENV_FILE"
+write_env_file "$encoded"
 unset encoded response existing
 echo "API key creada."

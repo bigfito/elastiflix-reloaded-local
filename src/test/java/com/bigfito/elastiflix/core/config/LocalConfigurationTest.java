@@ -151,7 +151,7 @@ class LocalConfigurationTest {
 
         // then
         assertThat(raw)
-                .contains("# ELASTICSEARCH_URL=https://localhost:9200")
+                .contains("# ELASTICSEARCH_URL=https://<host>:<puerto>")
                 .contains("# ELASTICSEARCH_API_KEY=")
                 .contains("# ELASTICSEARCH_CA_CERT=");
         assertThat(example.getPropertyNames()).containsExactlyInAnyOrder(EXAMPLE_KEYS);
@@ -241,7 +241,7 @@ class LocalConfigurationTest {
     }
 
     @Test
-    @DisplayName("sin .cluster/elasticsearch.env ni archivos .env la aplicación arranca igual")
+    @DisplayName("sin .cluster/elasticsearch.env ni archivos .env la aplicación arranca con la URL y la API key del entorno")
     void shouldStartWhenClusterAndEnvFilesAreMissing() {
         // given
         Map<String, Object> processEnv = Map.of(

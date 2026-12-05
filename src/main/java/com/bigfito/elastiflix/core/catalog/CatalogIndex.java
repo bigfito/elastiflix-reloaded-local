@@ -77,9 +77,8 @@ public interface CatalogIndex {
     /**
      * Lista los índices {@code <alias>-<AAAAMMDD-HHMMSS>} de ese alias que ningún otro alias usa.
      *
-     * <p>Un índice con un alias ajeno queda fuera aunque tenga el nombre: puede ser el catálogo de otro alias. Por
-     * ejemplo, el índice de staging que se publicó en producción, que la limpieza de huérfanos de staging no debe
-     * borrar.</p>
+     * <p>Un índice con un alias ajeno queda fuera aunque tenga el nombre: puede ser el catálogo de otro alias, por
+     * ejemplo uno que se publicó a mano con otro nombre, y la limpieza de huérfanos no debe borrarlo.</p>
      *
      * @param alias alias del catálogo
      * @return nombres, ordenados; lista vacía si no hay

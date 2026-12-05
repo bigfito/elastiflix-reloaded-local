@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Mide cada configuración en cada copia del índice. Se omite salvo {@code -Deval.copies=true}.
  *
- * <p>Solo lee. Escribe {@code target/eval/copies.md} y {@code target/eval/copies.json}. No corre en un
+ * <p>Solo lee. Escribe {@code target/eval/copies.md}, {@code copies.json} y {@code positions.md}. No corre en un
  * {@code -Pit} normal: sin la propiedad, la asunción la salta antes de hablar con el clúster.</p>
  */
 @SpringBootTest

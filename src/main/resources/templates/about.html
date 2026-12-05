@@ -211,7 +211,7 @@
           <div><dt th:text="#{about.load.imp.vec.dt}"></dt><dd th:utext="#{about.load.imp.vec.dd(${#strings.escapeXml(shell.modelLabel)})}"></dd></div>
           <div><dt th:text="#{about.load.imp.append.dt}"></dt><dd th:utext="#{about.load.imp.append.dd(${batchSize})}"></dd></div>
           <div><dt th:text="#{about.load.imp.bulk.dt}"></dt><dd th:text="#{about.load.imp.bulk.dd(${batchSize})}"></dd></div>
-          <div><dt th:text="#{about.load.imp.pub.dt}"></dt><dd th:utext="#{about.load.imp.pub.dd(${shell.alias})}"></dd></div>
+          <div><dt th:text="#{about.load.imp.pub.dt}"></dt><dd th:utext="#{about.load.imp.pub.dd(${#strings.escapeXml(shell.alias)})}"></dd></div>
           <div><dt th:text="#{about.load.imp.fail.dt}"></dt><dd th:text="#{about.load.imp.fail.dd}"></dd></div>
         </dl>
         <p class="docs"><span th:text="#{about.common.docs}"></span>
@@ -222,7 +222,7 @@
 
       <section id="catalogo" aria-labelledby="h-catalogo">
         <div class="section-head"><span class="mode-icon butter" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3s-8-1.3-8-3s3.6-3 8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg></span><h2 id="h-catalogo" th:text="#{about.catalog.heading}"></h2></div>
-        <p th:utext="#{about.catalog.lead(${shell.alias}, ${shell.moviePhrase})}"></p>
+        <p th:utext="#{about.catalog.lead(${#strings.escapeXml(shell.alias)}, ${shell.moviePhrase})}"></p>
         <p th:utext="#{about.catalog.req.note}"></p>
         <th:block th:each="group : ${catalogGroups}">
           <h3 th:text="#{${group.titleKey}}">Identificación y títulos</h3>

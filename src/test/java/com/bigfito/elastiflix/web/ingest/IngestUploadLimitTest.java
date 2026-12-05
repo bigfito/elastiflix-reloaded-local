@@ -68,7 +68,7 @@ class IngestUploadLimitTest {
         mvc.perform(get("/cargar"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Máximo 25 MB")))
-                .andExpect(content().string(containsString("tamaño (máximo 25 MB) antes de subir nada.")))
+                .andExpect(content().string(containsString("tamaño (máximo 25 MB) y texto UTF-8 antes de subir nada.")))
                 .andExpect(content().string(containsString("en lotes de 50;")))
                 .andExpect(content().string(containsString("data-max-bytes=\"" + LIMIT + "\"")))
                 .andExpect(content().string(containsString("data-max-label=\"25 MB\"")))
@@ -82,7 +82,7 @@ class IngestUploadLimitTest {
         mvc.perform(get("/cargar").param("lang", "en"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("25 MB max")))
-                .andExpect(content().string(containsString("size (25 MB max) before anything is uploaded.")))
+                .andExpect(content().string(containsString("size (25 MB max) and UTF-8 text before anything is uploaded.")))
                 .andExpect(content().string(not(containsString("200 MB"))));
     }
 

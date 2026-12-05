@@ -60,8 +60,8 @@ class CatalogStatusServiceIT {
         assertThat(status.name()).isEqualTo(alias);
         assertThat(status.documentCount()).isEqualTo(CATALOG_COUNT);
         assertThat(status.errorCode()).isNull();
-        // La app crea el índice con el sufijo -AAAAMMDD-HHMMSS. El prefijo puede ser otro alias: la ronda 4 de
-        // calidad publicó moviendo el alias a un índice de staging (data-quality/APRENDIZAJES.md, §6).
+        // La app crea el índice con el sufijo -AAAAMMDD-HHMMSS. El prefijo puede no ser el alias si el índice se
+        // publicó con otro nombre.
         assertThat(status.concreteIndex()).isNotEqualTo(alias).matches(INDEX_NAME);
     }
 }
