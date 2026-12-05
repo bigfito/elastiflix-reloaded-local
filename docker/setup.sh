@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Crea, solo si faltan, la CA y los certificados de es01–es03, ajusta sus permisos y termina.
+# Prepara las carpetas de datos (es01–es03 y kibana), crea —solo si faltan— la CA y los certificados
+# de es01–es03, ajusta sus permisos y termina.
 # Los nodos esperan a que este servicio termine bien (service_completed_successfully).
 # No necesita contraseñas: la de kibana_system la fija es-apikey.sh cuando el clúster ya responde.
 set -euo pipefail
@@ -59,4 +60,10 @@ find config/certs -type f -exec chmod 640 {} \;
 chmod 644 config/certs/ca/ca.crt
 rm -f config/certs/.ready
 
-echo "Certificados listos."
+echo "Preparando carpetas de datos."
+DATA_DIR=/elasticsearch-data
+mkdir -p "${DATA_DIR}/es01" "${DATA_DIR}/es02" "${DATA_DIR}/es03" "${DATA_DIR}/kibana"
+chown 1000:0 "${DATA_DIR}" "${DATA_DIR}/es01" "${DATA_DIR}/es02" "${DATA_DIR}/es03" "${DATA_DIR}/kibana"
+chmod 775 "${DATA_DIR}" "${DATA_DIR}/es01" "${DATA_DIR}/es02" "${DATA_DIR}/es03" "${DATA_DIR}/kibana"
+
+echo "Certificados y carpetas de datos listos."

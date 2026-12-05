@@ -1,12 +1,19 @@
 # Stack local: Elasticsearch 9.5.7 (3 nodos, licencia basic, TLS), Kibana, TEI y la aplicación.
 # Proyecto: elastiflix-reloaded. Sin container_name, para no chocar con contenedores de otros proyectos.
 #
-# Primer arranque (forma el clúster; hace falta una sola vez por volúmenes nuevos):
-#   docker compose -f compose.yml -f compose.bootstrap.yml --env-file .env up -d
+# Los datos de es01–es03 y de Kibana viven en ./elasticsearch/data/ (fuera de Git); setup prepara esas carpetas.
+# El caché del modelo de TEI sigue en el volumen con nombre elastiflix-local_tei-models.
+#
+# Primer arranque (forma el clúster; hace falta una sola vez cuando ./elasticsearch/data/ está vacía):
+#   docker compose -f compose.yml -f compose.bootstrap.yml --env-file .env up -d --wait
 # Arranque normal, variante GPU (COMPOSE_PROFILES=gpu, el valor de .env.example):
-#   docker compose --env-file .env up -d
+#   docker compose --env-file .env up -d --wait
 # Variante CPU (solo tei-cpu; su alias de red es tei, así la app sigue usando http://tei:80):
-#   COMPOSE_PROFILES=cpu docker compose --env-file .env up -d
+#   COMPOSE_PROFILES=cpu docker compose --env-file .env up -d --wait
+# Reinicio desde cero: haz `docker compose down`, borra es01, es02, es03 y kibana dentro de ./elasticsearch/data/
+# (conserva .gitkeep) y repite el primer arranque con compose.bootstrap.yml.
+# `docker compose down -v` ya no borra los datos del clúster ni de Kibana, pero intentaría borrar el volumen
+# elastiflix-local_tei-models del modelo: usa `docker compose down` sin `-v`.
 # No actives gpu y cpu a la vez: los dos publican el mismo puerto del host.
 # Ningún servicio se reinicia solo: el stack no arranca con Docker y una caída por memoria queda a la vista.
 # Con --wait, Compose espera a que todo quede sano: setup y es-apikey terminan y los demás esperan a que terminen bien.
@@ -69,6 +76,7 @@ services:
     entrypoint: ["bash", "/usr/local/bin/setup.sh"]
     volumes:
       - ./.cluster/certs:/usr/share/elasticsearch/config/certs
+      - ./elasticsearch/data:/elasticsearch-data
       - ./docker/setup.sh:/usr/local/bin/setup.sh:ro
 
   es01:
@@ -80,7 +88,7 @@ services:
       - "127.0.0.1:${ES_PORT:-9201}:9200"
     volumes:
       - ./.cluster/certs:/usr/share/elasticsearch/config/certs
-      - esdata01:/usr/share/elasticsearch/data
+      - ./elasticsearch/data/es01:/usr/share/elasticsearch/data
     environment:
       <<: *es-env
       node.name: es01
@@ -101,7 +109,7 @@ services:
         condition: service_started
     volumes:
       - ./.cluster/certs:/usr/share/elasticsearch/config/certs
-      - esdata02:/usr/share/elasticsearch/data
+      - ./elasticsearch/data/es02:/usr/share/elasticsearch/data
     environment:
       <<: *es-env
       node.name: es02
@@ -122,7 +130,7 @@ services:
         condition: service_started
     volumes:
       - ./.cluster/certs:/usr/share/elasticsearch/config/certs
-      - esdata03:/usr/share/elasticsearch/data
+      - ./elasticsearch/data/es03:/usr/share/elasticsearch/data
     environment:
       <<: *es-env
       node.name: es03
@@ -150,7 +158,7 @@ services:
       - "127.0.0.1:${KIBANA_PORT:-5602}:5601"
     volumes:
       - ./.cluster/certs:/usr/share/kibana/config/certs
-      - kibanadata:/usr/share/kibana/data
+      - ./elasticsearch/data/kibana:/usr/share/kibana/data
     environment:
       SERVER_NAME: kibana
       ELASTICSEARCH_HOSTS: https://es01:9200
@@ -248,9 +256,5 @@ services:
       start_period: 40s
 
 volumes:
-  esdata01:
-  esdata02:
-  esdata03:
-  kibanadata:
   tei-models:
     name: elastiflix-local_tei-models

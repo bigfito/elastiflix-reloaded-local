@@ -172,15 +172,29 @@ class ComposeStackTest {
     }
 
     @Test
-    @DisplayName("los datos van a volúmenes con nombre y el modelo reutiliza elastiflix-local_tei-models")
-    void shouldKeepDataAndTheModelInNamedVolumes() throws IOException {
+    @DisplayName("los datos del clúster y Kibana van a elasticsearch/data y TEI conserva su volumen")
+    void shouldBindClusterAndKibanaDataDirectoriesAndKeepModelInNamedVolume() throws IOException {
         // given
-        Map<String, Object> volumes = map(load(COMPOSE).get("volumes"));
+        Map<String, Object> root = load(COMPOSE);
+        Map<String, Object> volumes = map(root.get("volumes"));
 
         // then
-        assertThat(volumes).containsKeys("esdata01", "esdata02", "esdata03", "kibanadata", "tei-models");
+        assertThat(volumes).containsOnlyKeys("tei-models");
         assertThat(map(volumes.get("tei-models")).get("name")).isEqualTo("elastiflix-local_tei-models");
-        assertThat(service(load(COMPOSE), "tei").get("volumes")).asList().containsExactly("tei-models:/data");
+        assertThat(service(root, "tei").get("volumes")).asList().containsExactly("tei-models:/data");
+        assertThat(service(root, "tei-cpu").get("volumes")).asList().containsExactly("tei-models:/data");
+        assertThat(service(root, "setup").get("volumes")).asList().containsExactly(
+                "./.cluster/certs:/usr/share/elasticsearch/config/certs",
+                "./elasticsearch/data:/elasticsearch-data",
+                "./docker/setup.sh:/usr/local/bin/setup.sh:ro");
+        for (String node : List.of("es01", "es02", "es03")) {
+            assertThat(service(root, node).get("volumes")).asList().containsExactly(
+                    "./.cluster/certs:/usr/share/elasticsearch/config/certs",
+                    "./elasticsearch/data/" + node + ":/usr/share/elasticsearch/data");
+        }
+        assertThat(service(root, "kibana").get("volumes")).asList().containsExactly(
+                "./.cluster/certs:/usr/share/kibana/config/certs",
+                "./elasticsearch/data/kibana:/usr/share/kibana/data");
     }
 
     @Test
