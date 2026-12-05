@@ -1,5 +1,10 @@
 # 🧭 Plan de calidad del catálogo · ronda 4
 
+> [!IMPORTANT]
+> **Registro histórico.** Especificación de la ronda 4 (12 y 13 de noviembre de 2026), ejecutada sobre la versión
+> anterior de la demo (Elasticsearch Serverless con jina-embeddings-v5-omni-small). No está en ejecución: sus
+> comandos, alias, staging y publicación no se aplican al stack de `compose.yml`. Ver [`README.md`](README.md).
+
 Plan de ejecución de las 10 recomendaciones del [informe de calidad](informe/informe-calidad.html) del índice
 `elastiflix-reloaded`, en el mismo orden del informe. Lo ejecuta un equipo de agentes bajo la supervisión de una
 persona, la **dueña del proyecto**. Desde el turno 13b (D-07) **ejecuta Cursor** todos los turnos, y **Claude Code

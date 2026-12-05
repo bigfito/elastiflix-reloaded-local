@@ -1,12 +1,19 @@
 # 📒 Bitácora · calidad del catálogo, ronda 4
 
+> [!IMPORTANT]
+> **Registro histórico, no instrucciones vigentes.** Este tablero registra la ronda 4 de calidad (12 y 13 de noviembre de 2026),
+> hecha sobre la versión anterior de la demo (Elasticsearch Serverless con jina-embeddings-v5-omni-small). Hoy no hay
+> turnos, revisor, worktree ni ramas `dq/*`, y ningún agente debe seguir estas reglas. «Producción», «staging», los
+> alias y los comandos se refieren a ese entorno: no los ejecutes contra el stack de `compose.yml`. Lo vigente está en
+> [`README.md`](README.md).
+
 Tablero del plan. Vive en la rama `dq/ronda-4`; reglas de uso en [`AGENTS.md` §5 y §6](AGENTS.md#5-turno-de-un-ejecutor).
 Fechas en UTC, ISO 8601. Los diarios de cada WP y los informes de revisión están en [`bitacora/`](bitacora/).
 
 **Última actualización:** 2026-11-13 22:35 UTC · Claude Code (Claude Opus 5.5) · ejecutor (turno 22, WP-11 T-06)
 **Equipo (desde el turno 13b, D-07):** ejecuta Cursor; revisa y corrige Claude Code; decide la dueña del proyecto. Antes ejecutaron Google Antigravity y GitHub Copilot (turnos 1–11) y Gemma 4 E4B (12 y 13a)
 **Orden de turnos:** Cursor 13b → Claude Code → Cursor 14 → Claude Code → … → Cursor 21 → Claude Code (`PLAN.md` · Reparto y turnos)
-**Dónde se trabaja:** worktree `E:\02 - programming\03 - elastiflix-reloaded-dq`, rama `dq/ronda-4`, solo en local (P-04)
+**Dónde se trabaja:** worktree el worktree de `dq/ronda-4` de la versión anterior, rama `dq/ronda-4`, solo en local (P-04)
 **Staging:** alias `elastiflix-dq-staging` · índice `elastiflix-dq-staging-20261113-220031` (6 899 películas, M4) · `data/` cargado en el commit `99fba55` · app compilada en el commit `99fba55` · instancia apagada (puerto 8081). `publicar.py` quita el alias de staging del índice que publica
 
 ## 1. Tablero
@@ -60,6 +67,9 @@ Etiquetas: `dq-t<NN>` al cerrar el turno y `dq-r<NN>` al cerrar su revisión. `d
 | WP-11 | Pendientes después de la publicación | HECHA · producción = M4 (H-3); `main` integrado y publicado en origin; app local recompilada (P-26) | 22 | 2026-11-13 |
 | C-01 | Cierre: medición, publicación y documentación | EN ESPERA · T-01 a T-07 hechos; publicado el 2026-11-13; T-08 (borrar el índice anterior) desde el 2026-11-20 | 19, 20, 21 | 2026-11-13 |
 
+> Cierre: el turno 21 y C-01 quedan cerrados, con T-08 fuera de alcance (ver §2). Los estados de estas tablas son
+> los del 2026-11-13.
+
 ### 1.3 Revisiones de Claude Code
 
 | Revisión | Turno revisado | Veredicto | Hallazgos corregidos | Commits de corrección | Informe |
@@ -90,16 +100,12 @@ Etiquetas: `dq-t<NN>` al cerrar el turno y `dq-r<NN>` al cerrar su revisión. `d
 
 ## 2. Próximo paso
 
-> **C-01 T-08, desde el 2026-11-20** (7 días sin incidentes después de las publicaciones de H-2 y H-3):
-> 1. Comprueba que `elastiflix-reloaded` siga en `elastiflix-dq-staging-20261113-220031` y que no haya incidentes
->    anotados.
-> 2. `python data-quality/scripts/publicar.py --borrar-anterior elastiflix-dq-staging-20261113-195801` y
->    `python data-quality/scripts/publicar.py --borrar-anterior elastiflix-reloaded-20261112-144129`.
-> 3. Turno 21 y C-01 a `HECHA`, y Claude Code hace la revisión final R-21b, con la retrospectiva del equipo.
->
-> Hasta esa fecha no hagas una carga bulk en producción ni en staging: la limpieza de huérfanos borraría el índice
-> anterior de ese alias y, con él, la vuelta atrás. Si algo falla, la vuelta atrás es
-> `python data-quality/scripts/publicar.py --revertir elastiflix-dq-staging-20261113-195801`.
+Ninguno: la ronda 4 está cerrada.
+
+> **C-01 T-08 y R-21b, fuera de alcance.** Eran borrar `elastiflix-dq-staging-20261113-195801` y
+> `elastiflix-reloaded-20261112-144129` del proyecto Serverless a partir del 2026-11-20 y escribir la revisión final
+> con la retrospectiva. Ese proyecto ya no forma parte de la demo y en este repositorio no queda registro de que se
+> hicieran. Los comandos de `publicar.py` de este tablero no se ejecutan contra el stack de `compose.yml`.
 
 ## 3. Aprobaciones y decisiones de la dueña del proyecto
 
@@ -128,7 +134,7 @@ Solo la dueña del proyecto, o un agente copiando su respuesta literal, cambia e
 | 2026-11-12 | P-01 | El alcance de cada WP es el de `hallazgos/listas/` (congelado sobre el índice `elastiflix-reloaded-20261112-144129`) | COORD, al crear el plan |
 | 2026-11-12 | P-02 | Las correcciones se hacen en `data/` y llegan al índice por la aplicación; producción solo cambia con `publicar.py` y H-2 | COORD, al crear el plan |
 | 2026-11-12 | P-03 | Todo el trabajo y esta bitácora viven en `dq/ronda-4`, trabajada desde un worktree; a `main` solo llegan los hitos A, B y C | COORD, tras la revisión independiente del plan |
-| 2026-11-12 | P-04 | Solo en local: worktree `E:\02 - programming\03 - elastiflix-reloaded-dq` en `dq/ronda-4`, creado desde `main` (`9a1b864`). Sin `push` ni `pull`; `main` y `origin` no se tocan. La dueña integra los hitos con `git merge --no-ff` y decide si publica | Dueña del proyecto (P-0) |
+| 2026-11-12 | P-04 | Solo en local: worktree el worktree de `dq/ronda-4` de la versión anterior en `dq/ronda-4`, creado desde `main` (`9a1b864`). Sin `push` ni `pull`; `main` y `origin` no se tocan. La dueña integra los hitos con `git merge --no-ff` y decide si publica | Dueña del proyecto (P-0) |
 | 2026-11-12 | P-05 | Equipo: ejecutan Google Antigravity, Cursor y GitHub Copilot, 7 turnos cada uno en orden fijo; Claude Code revisa y corrige después de cada turno y no toma tareas del plan. Reparto en `PLAN.md` · Reparto y turnos | Dueña del proyecto |
 | 2026-11-12 | P-06 | Qwen 2.5 Coder queda fuera del equipo de ejecutores; GitHub Copilot trabaja con el modelo Kimi K3 | Dueña del proyecto |
 | 2026-11-12 | D-01 | Largo máximo de `plot` de Wikipedia: 3 000 caracteres, con corte en fin de oración | Dueña del proyecto |
@@ -234,7 +240,7 @@ Las entradas de cada WP van en su diario. Aquí solo se anotan hitos del plan co
 - Para el siguiente: ver «Próximo paso».
 
 ### 2026-11-12 16:16 UTC · Claude Code (Claude Opus 5.5) · COORD
-- Hice: P-0 según la respuesta de la dueña (P-04). Worktree `E:\02 - programming\03 - elastiflix-reloaded-dq` en la
+- Hice: P-0 según la respuesta de la dueña (P-04). Worktree el worktree de `dq/ronda-4` de la versión anterior en la
   rama local `dq/ronda-4` desde `main` (`9a1b864`); `data-quality/` movido ahí y commiteado; `.env` copiado sin
   mostrarlo. `AGENTS.md`, `PLAN.md` y `README.md` adaptados al modo local (sin push ni PR; hitos por merge local).
 - Evidencia: `git worktree list`; `analizar.py --etiqueta p0 --desde-data` reproduce `hallazgos.csv` desde el worktree.

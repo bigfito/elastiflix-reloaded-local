@@ -15,6 +15,13 @@ conviene recordar de todo eso.
 
 ---
 
+> [!IMPORTANT]
+> **Registro histórico.** La ronda se hizo del 12 al 13 de noviembre de 2026 sobre la versión anterior de la demo
+> (Elasticsearch Serverless con jina-embeddings-v5-omni-small). «Producción», «staging», los alias, los índices con
+> fecha, el worktree y los comandos de publicación se refieren a ese entorno, que ya no forma parte del proyecto. De
+> esta ronda sigue en uso el catálogo de `data/` y la atribución de sus sinopsis en
+> [`fuentes/plot-fuentes.tsv`](fuentes/plot-fuentes.tsv).
+
 ## 1. En una página
 
 **El problema.** Unas 1 400 sinopsis (`plot`) del catálogo eran **texto generado por un modelo**: ensayos con frases
@@ -67,6 +74,10 @@ La atribución de cada sinopsis de Wikipedia (artículo, `revid` y fecha), que p
 
 ## 2. Contexto que hay que entender antes de tocar el índice
 
+> Contexto del proyecto Serverless de noviembre de 2026. Siguen valiendo las filas de `data/`, `catalogo.py`,
+> `ShippedCatalogValidationTest` y `OrphanCleaner`. Hoy los vectores los genera TEI con Qwen3-Embedding-0.6B, y las
+> filas de producción, `.env`, despliegue por push y worktree ya no aplican.
+
 | Hecho | Por qué importa |
 |---|---|
 | El índice vivo es idéntico, campo por campo, a `data/elastiflix-reloaded_0{1..7}.json` y `.csv` (6 899 películas) | **Toda corrección se hace en `data/`** y llega al índice al cargar con la app. Nunca se escribe directo en Elasticsearch |
@@ -76,7 +87,7 @@ La atribución de cada sinopsis de Wikipedia (artículo, `revid` y fecha), que p
 | La demo pública y el `.env` local apuntan al alias de producción `elastiflix-reloaded` | Toda instancia de prueba lleva `ELASTIFLIX_INDEX_ALIAS=elastiflix-dq-staging` y `SERVER_PORT=8081` explícitos |
 | Una carga bulk de la app borra los índices `<alias>-<AAAAMMDD-HHMMSS>` que no son el vigente (`OrphanCleaner`) | Producción no se recarga por partes: se publica cambiando el alias, y la vuelta atrás depende de no hacer una carga bulk durante 7 días |
 | Un push a `main` desplegaba la demo pública | Se trabajó solo en local (P-04) y hubo un único push al final (D-12) |
-| La app que corre la dueña del proyecto lee plantillas de `target/classes` del checkout principal | Los agentes trabajan en un worktree aparte (`E:\02 - programming\03 - elastiflix-reloaded-dq`). Nunca `./mvnw clean` ni borrar `target/` |
+| La app que corre la dueña del proyecto lee plantillas de `target/classes` del checkout principal | Los agentes trabajan en un worktree aparte (el worktree de `dq/ronda-4` de la versión anterior). Nunca `./mvnw clean` ni borrar `target/` |
 | La ronda 3 había cambiado 1 641 sinopsis por el overview de TMDB, y `plot_1024` bajó de nDCG@10 0.817 a 0.742 | El overview es corto: volver a la trama real recupera precisión vectorial |
 
 ---
@@ -196,6 +207,10 @@ muestreo, esas tramas equivocadas estarían hoy en producción.
 
 **Métricas finales (nDCG@10).** El detalle con MRR está en `BITACORA.md` §6.
 
+Son mediciones con jina-embeddings-v5-omni-small en Elasticsearch Serverless. **No se comparan** con la medición ni
+con los umbrales actuales (Qwen3-Embedding-0.6B en el stack local): ver
+[`eval/README.md`](../eval/README.md#medición-actual--qwen3-embedding-06b).
+
 | Configuración | M0 | M4 = producción |
 |---|---|---|
 | `knn_plot_256` | 0.549 | 0.622 |
@@ -210,6 +225,10 @@ muestreo, esas tramas equivocadas estarían hoy en producción.
 ---
 
 ## 6. Aprendizajes sobre Elasticsearch Serverless y la publicación
+
+> Describe el proyecto Serverless en noviembre de 2026. En el stack local, la primera carga crea el índice con el
+> patrón `elastiflix-reloaded-<fecha>` y no hay staging, publicación por alias ni pausa de cargas bulk. El arreglo de
+> `OrphanCleaner` (WP-11 T-00) sí sigue en el código.
 
 - **Publicar es cambiar un alias, no cargar.** `publicar.py`:
   - comprueba el índice de staging: 6 899 películas, mapping fiel y los tres vectores en todas;
@@ -342,6 +361,9 @@ Claude Code también se equivocó. Quedan anotados para que nadie los repita:
   Hay un recordatorio programado (`elastiflix-t08-borrar-indice-anterior`) para ese día a las 09:00 (hora de la dueña
   del proyecto, UTC−6).
 
+> **Actualización:** C-01 T-08 y R-21b quedaron fuera de alcance. El proyecto Serverless ya no forma parte de la
+> demo, en este repositorio no queda registro de que se hicieran y el recordatorio programado ya no aplica.
+
 ---
 
 ## 10. Lo que queda abierto para una ronda 5
@@ -351,13 +373,17 @@ Claude Code también se equivocó. Quedan anotados para que nadie los repita:
 | 429 sinopsis `unverified` | No tienen trama en Wikipedia; la nueva búsqueda de WP-11 no encontró fuentes nuevas | Probar otras fuentes con licencia compatible (Wikipedia en otros idiomas solo si se acepta citar el original, sin traducir: NS-2) o dejarlas así, marcadas |
 | 82 + 45 sinopsis «sin fuente» (WP-06 y WP-05) | Siguen con su texto anterior | Igual que el punto anterior |
 | Conjunto de evaluación sesgado | Las consultas usan el vocabulario de las sinopsis generadas (B-06); 592 películas no tienen juicio | Reescribir las consultas desde la trama real y calificar las 592 antes de volver a usar `bm25_plot` como criterio |
-| Nombre del índice vigente | `elastiflix-dq-staging-…` sirve producción y `OrphanCleaner` no lo limpia | En la próxima carga bulk de producción, volver al patrón `elastiflix-reloaded-<fecha>` y borrar el de staging a mano |
+| Nombre del índice vigente | `elastiflix-dq-staging-…` sirve producción y `OrphanCleaner` no lo limpia | No aplica al stack local: la primera carga crea `elastiflix-reloaded-<fecha>` |
 | Puntuaciones | Se mantienen las dos, rotuladas (D-02, opción A) | Revisar si la demo debe mostrar solo una |
 | Origen de 2 sinopsis atípicas | `tmdb_metadata_summary` y `tmdb_overview_translated:zh-CN` | Decidir si se aceptan como etiquetas o se reemplazan |
 
 ---
 
 ## 11. Impacto en otra documentación del proyecto
+
+> Tabla escrita el 2026-11-13. Desde entonces, `data/README.md` ya no tiene la sección «Índice vigente en
+> producción», `docs/despliegue.mermaid` ya no existe, `data-quality/README.md` ya está marcado como ronda cerrada y la
+> fila de la memoria de Claude Code no aplica.
 
 Lugares que este trabajo toca o que conviene ajustar:
 
@@ -387,4 +413,4 @@ Lugares que este trabajo toca o que conviene ajustar:
 | De qué artículo de Wikipedia salió una sinopsis | `fuentes/plot-fuentes.tsv` |
 | Qué encontró cada revisión | `bitacora/R-NN.md` |
 | Cómo correr el análisis otra vez | `README.md` de esta carpeta, «Volver a correr el análisis» |
-| Cómo publicar o volver atrás | `scripts/publicar.py --help` y `BITACORA.md` §2 |
+| Cómo se publicaba o se volvía atrás en el proyecto Serverless (no aplica al stack local) | `scripts/publicar.py --help` y `BITACORA.md` §2 |

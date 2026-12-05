@@ -1,5 +1,12 @@
 # 🤝 Cómo trabaja el equipo de calidad del catálogo
 
+> [!IMPORTANT]
+> **Registro histórico, no instrucciones vigentes.** Este protocolo rigió la ronda 4 de calidad (12 y 13 de noviembre de 2026),
+> hecha sobre la versión anterior de la demo (Elasticsearch Serverless con jina-embeddings-v5-omni-small). Hoy no hay
+> turnos, revisor, worktree ni ramas `dq/*`, y ningún agente debe seguir estas reglas. «Producción», «staging», los
+> alias y los comandos se refieren a ese entorno: no los ejecutes contra el stack de `compose.yml`. Lo vigente está en
+> [`README.md`](README.md).
+
 Instrucciones para los agentes que ejecutan [`PLAN.md`](PLAN.md). Son obligatorias. Si tu herramienta no carga este
 archivo sola, léelo completo antes de la primera acción.
 
@@ -61,18 +68,18 @@ libre: si el que sigue no está disponible, la dueña del proyecto decide quién
 
 ## 4. El worktree
 
-Todo el trabajo ocurre en la copia local **`E:\02 - programming\03 - elastiflix-reloaded-dq`**, en la rama
+Todo el trabajo ocurre en la copia local **el worktree de `dq/ronda-4` de la versión anterior**, en la rama
 `dq/ronda-4`, con su propio `.env` y su propio `target/`. El checkout principal
-(`E:\02 - programming\03 - elastiflix-reloaded`, en `main`) no se toca. Abre tu herramienta con el worktree como
+(el checkout principal de la versión anterior, en `main`) no se toca. Abre tu herramienta con el worktree como
 carpeta del proyecto.
 
 La única excepción es WP-03, que vive en la rama `dq/wp-03-reglas-plot` porque no puede integrarse hasta después de
-WP-05. Su worktree es `E:\02 - programming\03 - elastiflix-reloaded-dq-wp03`, lo crea el ejecutor del turno 8 con
-`git worktree add "../03 - elastiflix-reloaded-dq-wp03" -b dq/wp-03-reglas-plot dq/ronda-4`, y el tablero de ese
+WP-05. Su worktree es el worktree de WP-03 de la versión anterior, lo crea el ejecutor del turno 8 con
+`git worktree add "<worktree de WP-03>" -b dq/wp-03-reglas-plot dq/ronda-4`, y el tablero de ese
 turno se sigue escribiendo en el worktree principal.
 
 Si hubiera que recrear el worktree principal, desde el checkout principal:
-`git worktree add "../03 - elastiflix-reloaded-dq" dq/ronda-4`, y copiar `.env` sin mostrar su contenido.
+`git worktree add "<worktree de dq/ronda-4>" dq/ronda-4`, y copiar `.env` sin mostrar su contenido.
 
 ## 5. Turno de un ejecutor
 
@@ -202,7 +209,7 @@ verde, `estado.tsv` sin filas en `propuesto` y cada lote muestreado por Claude C
 
 ## 9. Cómo arrancar cada herramienta
 
-La dueña del proyecto abre la herramienta que toca, con el worktree `E:\02 - programming\03 - elastiflix-reloaded-dq`
+La dueña del proyecto abre la herramienta que toca, con el worktree el worktree de `dq/ronda-4` de la versión anterior
 como carpeta, y envía el mensaje de la tabla.
 
 | Herramienta | Notas | Mensaje |
