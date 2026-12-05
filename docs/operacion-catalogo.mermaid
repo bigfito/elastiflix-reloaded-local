@@ -2,7 +2,7 @@ flowchart LR
   %% Ciclo de la ronda 4 (noviembre de 2026). Hoy se aplica sobre el stack unificado de compose.yml.
   subgraph stack["Stack local · compose.yml (elastiflix-reloaded)"]
     direction LR
-    s_setup["setup<br/>CA y certificados"] --> s_es["es01–es03 · ES 9.5.7<br/>127.0.0.1:9201"] --> s_key["es-apikey<br/>.cluster/elasticsearch.env"] --> s_kb["kibana (:5602)<br/>y app (:8080)"]
+    s_setup["setup<br/>carpetas, CA y certificados"] --> s_es["es01–es03 · ES 9.5.7<br/>127.0.0.1:9201"] --> s_key["es-apikey<br/>.cluster/elasticsearch.env"] --> s_kb["kibana (:5602)<br/>y app (:8080)"]
     s_tei["tei / tei-cpu (:8085)<br/>Qwen3-Embedding-0.6B"] -.-> s_kb
   end
   owner(["Dueña del proyecto<br/>aprobación con texto literal<br/>BITACORA.md §3"])

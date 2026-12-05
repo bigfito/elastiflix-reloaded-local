@@ -125,13 +125,13 @@ KIBANA_REPORTING_ENCRYPTION_KEY=<random-string-at-least-32-chars-3>
 ```
 
 - **Passwords:** do not use double quotes (`"`), colons (`:`), or backslashes (`\`); `es-apikey` rejects them.
-  `ELASTIC_PASSWORD` is persisted in the cluster volumes on the first start: do not change it in `.env` afterwards.
+  `ELASTIC_PASSWORD` is persisted in `elasticsearch/data/` on the first start: do not change it in `.env` afterwards.
 - **Kibana keys:** three distinct random strings of **32 characters or more** (for instance, `openssl rand -hex 32`).
 - **App connection:** leave `ELASTICSEARCH_URL`, `ELASTICSEARCH_API_KEY`, and `ELASTICSEARCH_CA_CERT` **commented out**
   at the top of `.env` (never leave them uncommented and empty: an empty value in `.env` shadows
   `.cluster/elasticsearch.env`; see [Configuration](#️-configuration)).
-- `.env`, `.env.local`, and `.cluster/` are in `.gitignore` and `.dockerignore`: they are never committed or copied into
-  the Docker image.
+- `.env`, `.env.local`, `.cluster/`, and the contents of `elasticsearch/data/` (except `.gitkeep`) are in `.gitignore`
+  and `.dockerignore`: they are never committed or copied into the Docker image.
 
 > [!IMPORTANT]
 > Run every command **from the repository root**: both Docker Compose and the app read `.env` and
@@ -139,8 +139,8 @@ KIBANA_REPORTING_ENCRYPTION_KEY=<random-string-at-least-32-chars-3>
 
 ### 3. First start and stack check
 
-The **first time** (once per fresh set of volumes), include `compose.bootstrap.yml` so the three nodes form the initial
-cluster:
+The **first time** (once when `elasticsearch/data/` is empty), include `compose.bootstrap.yml` so the three nodes form
+the initial cluster:
 
 ```bash
 docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait
@@ -148,18 +148,19 @@ docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait
 
 On that start everything runs in order:
 
-1. `setup` creates the private CA (`ca/ca.crt`) and the TLS certificates for `es01`–`es03` in `.cluster/certs/` (if
-   missing) and exits (`Exited (0)`).
-2. `es01`, `es02`, and `es03` start Elasticsearch 9.5.7 with a `basic` license and TLS; only `es01` publishes a host
-   port (`127.0.0.1:9201`).
+1. `setup` prepares the data subfolders under `elasticsearch/data/` (`es01`–`es03` and `kibana`, owned by `1000:0`),
+   creates the private CA (`ca/ca.crt`) and the TLS certificates for `es01`–`es03` in `.cluster/certs/` (if missing),
+   and exits (`Exited (0)`).
+2. `es01`, `es02`, and `es03` start Elasticsearch 9.5.7 with a `basic` license, TLS, and their data mounted under
+   `elasticsearch/data/es01`–`es03`; only `es01` publishes a host port (`127.0.0.1:9201`).
 3. `es-apikey` sets the `kibana_system` password, creates the `elastiflix-reloaded-app` API key with least privilege on
    `elastiflix-*`, writes `.cluster/elasticsearch.env`, and exits (`Exited (0)`).
 4. `tei` downloads `Qwen/Qwen3-Embedding-0.6B` from Hugging Face into the `elastiflix-local_tei-models` volume (takes a
    few minutes the first time; if the volume already existed from another project, Compose prints an expected warning)
    and listens on `127.0.0.1:8085`.
-5. `kibana` (`127.0.0.1:5602`) and `app` (built from the `Dockerfile`, `127.0.0.1:8080`) become `healthy`, and `--wait`
-   exits with `0`. While images or the model download, you can follow progress in another terminal with
-   `docker compose logs -f`.
+5. `kibana` (`127.0.0.1:5602`, with its data in `elasticsearch/data/kibana`) and `app` (built from the `Dockerfile`,
+   `127.0.0.1:8080`) become `healthy`, and `--wait` exits with `0`. While images or the model download, you can follow
+   progress in another terminal with `docker compose logs -f`.
 
 Check that every service is ready:
 
@@ -229,7 +230,7 @@ the load validation already rejects that file before writing (`EFX-ING-007`).
 To get the **full 6,899-movie catalog** (with a GPU), use the files in [`data/`](data/README.md#english): load
 `elastiflix-reloaded_01.json` in **bulk** and then `_02` to `_07` in **append** (or the same ones in `.csv`). Each part
 is under 5 MB and also works on its own, in bulk, as a smaller catalog of about 985 movies; with a GPU all 7 parts take
-just over two minutes in total. You can also create the catalog by saving a movie in **Single record** (`id`, `title`,
+just over three minutes in total on Windows bind-mounted folders (~193 s measured). You can also create the catalog by saving a movie in **Single record** (`id`, `title`,
 and `plot` are required). To load your own catalog, see [Loading data](#-loading-data); «About» › «The catalog» lists
 every field and whether it is required.
 
@@ -249,7 +250,10 @@ four movies, any vector search returns all four in some order: what matters is t
 
 ### 8. Daily use and running from an IDE
 
-- **Later starts** (without `compose.bootstrap.yml`, since the cluster is already formed in its volumes):
+Cluster (`es01`–`es03`) and Kibana data live in **`elasticsearch/data/`** (gitignored except `.gitkeep`), while the TEI
+model cache stays in the **`elastiflix-local_tei-models`** named volume.
+
+- **Later starts** (without `compose.bootstrap.yml`, since the cluster is already formed in `elasticsearch/data/`):
   ```bash
   docker compose up -d --wait
   ```
@@ -257,8 +261,26 @@ four movies, any vector search returns all four in some order: what matters is t
   ```bash
   docker compose down
   ```
-  **Do not pass `-v`**: `down -v` would delete the cluster data (`esdata01`–`esdata03`, `kibanadata`) and the shared
-  model volume (`elastiflix-local_tei-models`).
+  **Still do not pass `-v`**: `down -v` no longer deletes cluster or Kibana data (since they live in
+  `elasticsearch/data/`), but it would try to remove the model volume (`elastiflix-local_tei-models`) and force a fresh
+  download.
+- **Backup:** with the stack stopped (`docker compose down`), simply copy `elasticsearch/data/` and `.cluster/` to a
+  safe location.
+- **Reset from scratch:** stop the stack, delete the four data subfolders (keeping `.gitkeep`), and run the first start
+  again with `compose.bootstrap.yml`:
+  ```bash
+  docker compose down
+  rm -rf elasticsearch/data/es01 elasticsearch/data/es02 elasticsearch/data/es03 elasticsearch/data/kibana
+  docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait
+  ```
+  If you keep `.cluster/`, `setup` reuses the existing CA and node certificates, and `es-apikey` detects that the old
+  API key in `.cluster/elasticsearch.env` no longer authenticates against the fresh cluster and writes a new one
+  automatically. If you also delete `.cluster/`, both the CA and the API key are regenerated.
+- **Performance on Windows:** on Docker Desktop (WSL2), keeping data in a Windows disk folder is slower on writes than a
+  Docker volume: loading all 7 parts of the catalog with a GPU took **~193 s** on `elasticsearch/data/` versus **~141 s**
+  on named volumes (~37% slower), and a subsequent start with the catalog loaded took **~77 s**. As an **optional**
+  step (at your discretion), you can exclude the repository's `elasticsearch\data` folder from real-time antivirus
+  scanning to lower I/O latency during indexing.
 - **After restarting Docker or your machine:** no service restarts automatically (so the stack doesn't reserve ~14 GiB
   in the background or hide an OOM kill); run `docker compose up -d --wait` again.
 - **Rebuild the app after editing code:** `docker compose up -d --build --wait app`.
@@ -572,7 +594,7 @@ Inside the `app` container, `compose.yml` mounts `./.cluster` read-only (to read
 | Variable | Default in `.env.example` | What it controls |
 |---|---|---|
 | `COMPOSE_PROFILES` | `gpu` | TEI profile: `gpu` starts `tei` (NVIDIA); `cpu` starts `tei-cpu` (`--max-batch-tokens 2048`). Do not enable both at once |
-| `ELASTIC_PASSWORD` | placeholder *(change)* | Password of the `elastic` superuser; persisted in the volumes on the first start (no `"`, `:`, or `\`) |
+| `ELASTIC_PASSWORD` | placeholder *(change)* | Password of the `elastic` superuser; persisted in `elasticsearch/data/` on the first start (no `"`, `:`, or `\`) |
 | `KIBANA_PASSWORD` | placeholder *(change)* | Password for `kibana_system` set by `es-apikey` on every start (no `"`, `:`, or `\`) |
 | `KIBANA_SECURITY_ENCRYPTION_KEY` | placeholder *(change)* | Kibana session encryption key (at least 32 characters) |
 | `KIBANA_SAVED_OBJECTS_ENCRYPTION_KEY` | placeholder *(change)* | Kibana saved-objects encryption key (at least 32 characters) |
@@ -613,8 +635,11 @@ Inside the `app` container, `compose.yml` mounts `./.cluster` read-only (to read
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| On the first start, nodes fail to form a cluster (`master_not_discovered_exception`) and `es01` never becomes `healthy` | `docker compose up` ran without `compose.bootstrap.yml` on empty volumes | Run `docker compose down`, remove the half-initialized `elastiflix-reloaded_esdata01` to `03` volumes if needed, and run `docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait` once |
-| `es-apikey` fails with `elastic no autentica: ELASTIC_PASSWORD no es la del primer arranque` | `ELASTIC_PASSWORD` in `.env` changed after the cluster volumes were created | Restore the original first-boot password in `.env` (or change it inside Elasticsearch before updating `.env`) |
+| On the first start, nodes fail to form a cluster (`master_not_discovered_exception`) and `es01` never becomes `healthy` | `docker compose up` ran without `compose.bootstrap.yml` when `elasticsearch/data/` was empty | Run `docker compose down`, delete `es01`–`es03` and `kibana` inside `elasticsearch/data/` (keep `.gitkeep`) if half-initialized, and run `docker compose -f compose.yml -f compose.bootstrap.yml up -d --wait` once |
+| `es-apikey` fails with `elastic no autentica: ELASTIC_PASSWORD no es la del primer arranque` | `ELASTIC_PASSWORD` in `.env` changed after `elasticsearch/data/` was initialized | Restore the original first-boot password in `.env` (or change it inside Elasticsearch before updating `.env`) |
+| On native Linux, a node or Kibana fails to write to `/usr/share/elasticsearch/data` or `/usr/share/kibana/data` (`AccessDeniedException` / `EACCES`) | A container was started without running `setup` first, or files were copied into `elasticsearch/data/` as `root` without preserving owner `1000:0` | Run `docker compose up -d --wait` so `setup` sets `1000:0` on the folders; if inner files belong to `root`, fix ownership with `sudo chown -R 1000:0 elasticsearch/data/{es01,es02,es03,kibana}` |
+| Deleting or moving subfolders under `elasticsearch/data/` fails (`Device or resource busy` or locked files on Windows) | The stack is still running and Elasticsearch or Kibana hold open locks (`node.lock`, segments) | Stop the containers first with `docker compose down`, then delete or back up the subfolders (keeping `elasticsearch/data/.gitkeep`) |
+| Slower loading or indexing on Windows compared to Docker volumes | Bind-mounting Windows folders into WSL2 and real-time antivirus scanning penalize write-heavy workloads (~193 s vs. ~141 s when loading all 7 parts) | Expected for a disk-folder bind mount; optionally exclude the repository's `elasticsearch\data` folder from real-time antivirus scanning |
 | `curl` in Git Bash fails with Schannel error 60 (`CRYPT_E_NO_REVOCATION_CHECK`) | Schannel tries to check revocation for the private CA `.cluster/certs/ca/ca.crt` | Pass `--ssl-no-revoke` to `curl` (step 3); the CA signature is still verified |
 | Loading the full catalog on CPU fails with `EFX-EMB-005` | On `tei-cpu`, a batch of 32 plots takes ~146 s and exceeds `ELASTIFLIX_TEI_RESPONSE_TIMEOUT` (`30s`) | Use `tei-cpu` for searching and for `movies-sample.json`; use a GPU (`COMPOSE_PROFILES=gpu`) to load all 6,899 movies |
 | A node or service exits with `Exited (137)` / `oom_kill` or fails on virtual memory | Docker lacks ~14 GiB of free RAM or `vm.max_map_count < 262144` | Give Docker Desktop / WSL2 at least 16 GiB of RAM, ensure `vm.max_map_count ≥ 262144`, stop other heavy clusters, and run `docker compose up -d --wait` |
@@ -658,7 +683,7 @@ flowchart LR
 ```
 
 It is a single Spring Boot application in a single Maven module, packaged by the `Dockerfile` (built with JDK 25 and run
-on a non-root JRE 25) inside the same `compose.yml` that starts `setup` (TLS certificates), `es01`–`es03`, `es-apikey`
+on a non-root JRE 25) inside the same `compose.yml` that starts `setup` (data folders and TLS certificates), `es01`–`es03`, `es-apikey`
 (`.cluster/elasticsearch.env`), `kibana`, and `tei`/`tei-cpu`. `core`, `search`, `ingest`, and `web` are packages of
 `com.bigfito.elastiflix`; `ArchitectureTest` (ArchUnit) checks that each one only uses what it should, as the arrows
 show. The full diagram, with the Compose startup order and the numbered search, detail, and load flows, is in
@@ -683,7 +708,7 @@ elastiflix-reloaded-local/
 ├── 📦 pom.xml · mvnw · mvnw.cmd · .mvn/     Maven build (single module)
 ├── 🐳 compose.yml · compose.bootstrap.yml   full stack (3-node ES, Kibana, GPU/CPU TEI, and app) and first-boot override
 ├── 🐳 Dockerfile · .dockerignore            multi-stage app build (JDK 25 → non-root JRE 25)
-├── 🔧 docker/                               setup.sh (CA and TLS certs) and es-apikey.sh (kibana_system and API key)
+├── 🔧 docker/                               setup.sh (data folders, CA, and TLS certs) and es-apikey.sh (kibana_system and API key)
 ├── 🔐 .cluster/                             generated (gitignored): certs/ and elasticsearch.env
 ├── 🔑 .env.example                          template for app and Compose stack variables (copy it as .env)
 ├── ☕ src/main/java/com/bigfito/elastiflix/
@@ -697,7 +722,7 @@ elastiflix-reloaded-local/
 ├── 🎯 eval/                                relevance queries, judgments, minimums, and measurement per copy
 ├── 🎞️  data/                               full 6,899-movie catalog in 7 parts (.json and .csv)
 ├── 🧼 data-quality/                       catalog quality round 4: source of each plot, changes, reports
-├── 🗄️  elasticsearch/                       index mapping and sample movies (.json and .csv)
+├── 🗄️  elasticsearch/                       index mapping, sample fixtures/, and data/ (local es01–es03 and kibana data, gitignored except .gitkeep)
 ├── 🧹 config/                              Checkstyle and PMD rules
 ├── 📚 docs/                                code conventions · architecture · catalog operation · screenshots
 └── 🎨 design/                              mockups and design tokens
@@ -738,8 +763,9 @@ The style and design rules (Java 25 used with restraint, SOLID, short methods, e
 logging, Javadoc) are in [`docs/convenciones-java.md`](docs/convenciones-java.md) (in Spanish).
 
 **Security.** The demo has no authentication and no CSRF protection: this is intentional, since there is no session
-to protect and one person uses it at a time. Secrets go only in `.cluster/` (generated TLS keys and API key), `.env`,
-or `.env.local`, on your machine; never in Git, the Docker image, the code, the YAML, the tests, or the logs.
+to protect and one person uses it at a time. Secrets and the security index go only in `.cluster/` (generated TLS keys
+and API key), `elasticsearch/data/`, `.env`, or `.env.local`, on your machine; never in Git, the Docker image, the
+code, the YAML, the tests, or the logs.
 
 ## 📸 Screenshots
 

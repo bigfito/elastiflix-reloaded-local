@@ -33,18 +33,18 @@ flowchart LR
 
   subgraph stack["Docker Compose · compose.yml · proyecto elastiflix-reloaded"]
     direction TB
-    setup["setup · genera CA y certificados<br/>.cluster/certs/ca/ca.crt"]
-    subgraph es["es01–es03 · Elasticsearch 9.5.7 · TLS · es01 en 127.0.0.1:9201"]
+    setup["setup · prepara elasticsearch/data/ y genera CA y certificados<br/>.cluster/certs/ca/ca.crt"]
+    subgraph es["es01–es03 · Elasticsearch 9.5.7 · TLS · es01 en 127.0.0.1:9201 · datos en elasticsearch/data/es01–es03"]
       alias[("Alias elastiflix-reloaded")]
       idx[("Índice vigente<br/>alias-AAAAMMDD-HHMMSS")]
       tmp[("Índice temporal<br/>durante una carga")]
     end
     apikey["es-apikey · clave kibana_system y API key<br/>escribe .cluster/elasticsearch.env"]
-    kibana["kibana · 127.0.0.1:5602<br/>usuario elastic"]
+    kibana["kibana · 127.0.0.1:5602 · usuario elastic<br/>datos en elasticsearch/data/kibana"]
     appc["app · imagen del Dockerfile en 127.0.0.1:8080<br/>JRE 25 no root · monta ./.cluster en solo lectura"]
-    tei["tei (GPU) / tei-cpu (CPU) · 127.0.0.1:8085<br/>Qwen/Qwen3-Embedding-0.6B · 1024 dimensiones"]
+    tei["tei (GPU) / tei-cpu (CPU) · 127.0.0.1:8085<br/>Qwen/Qwen3-Embedding-0.6B · 1024 dimensiones · volumen elastiflix-local_tei-models"]
 
-    setup -->|"1.º certificados"| es
+    setup -->|"1.º carpetas y certificados"| es
     es -->|"2.º es01 sano"| apikey
     es -->|"nodos sanos"| kibana
     apikey -->|"3.º credenciales"| kibana
