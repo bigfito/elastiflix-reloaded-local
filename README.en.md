@@ -11,7 +11,7 @@ Compose** stack: 3-node **Elasticsearch 9.5.7**, **Kibana**, **Text Embeddings I
 **Qwen3-Embedding-0.6B**, and the app in Spanish and English.
 
 ![Java](https://img.shields.io/badge/Java-25_LTS-FFCDB2?style=for-the-badge&logo=openjdk&logoColor=2E2A3B&labelColor=FBF7F1)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.0-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.1-BDE8D7?style=for-the-badge&logo=springboot&logoColor=1E7A5C&labelColor=FBF7F1)
 ![Maven](https://img.shields.io/badge/Maven-3.10.2-FBE7A1?style=for-the-badge&logo=apachemaven&logoColor=A9502A&labelColor=FBF7F1)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-9.5.7_·_3_nodes-BFE0F6?style=for-the-badge&logo=elasticsearch&logoColor=1F6FA8&labelColor=FBF7F1)
 ![TEI](https://img.shields.io/badge/TEI_1.10.1-Qwen3--Embedding--0.6B-F6D6E8?style=for-the-badge&logo=huggingface&logoColor=A33A73&labelColor=FBF7F1)
@@ -879,7 +879,7 @@ The source code, its comments, and the logs are written in Spanish; identifiers 
 | | Component | Version |
 |---|---|---|
 | ☕ | Java (LTS) | 25 |
-| 🍃 | Spring Boot | 4.2.0 |
+| 🍃 | Spring Boot | 4.2.1 |
 | 📦 | Maven (Maven Wrapper) | 3.10.2 |
 | 🖼️ | Thymeleaf | 3.1.7 |
 | 🗄️ | Elasticsearch | 9.5.7 (3 nodes, `basic` license, TLS, in Docker Compose) |
