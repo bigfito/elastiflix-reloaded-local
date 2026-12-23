@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -25,8 +25,12 @@
         <pmd.version>7.30.0</pmd.version>
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <archunit.version>1.5.1</archunit.version>
-        <!-- Spring Boot 4.2.0 gestiona la 3.6.3 con esta misma propiedad; aquí se sube a la 3.7.0. -->
+        <!-- Spring Boot 4.2.1 gestiona la 3.6.3 con esta misma propiedad; aquí se sube a la 3.7.0. -->
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+        <!-- Parches de la misma línea que gestiona Boot 4.2.1 (2.21.9 / 3.1.9).
+             2.22.3 sigue en rango vulnerable; 2.21.10 y 3.1.10 corrigen CVE-2026-142546/142547/150521. -->
+        <jackson-2-bom.version>2.21.10</jackson-2-bom.version>
+        <jackson-bom.version>3.1.10</jackson-bom.version>
         <!-- Vacío: CopySpreadIT se omite. -Deval.copies=true la ejecuta. -->
         <eval.copies></eval.copies>
     </properties>
